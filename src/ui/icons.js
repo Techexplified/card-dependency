@@ -1,4 +1,4 @@
-// Static SVG icon strings authored locally (safe for innerHTML).
+// Static SVG icon strings authored locally (innerHTML is permitted ONLY in this file).
 export const ICONS = {
   brandLink: `
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -95,4 +95,68 @@ export const ICONS = {
       <path d="m9 6 6 6-6 6"/>
     </svg>
   `,
+  chevronLeft: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m15 18-6-6 6-6"/>
+    </svg>
+  `,
+  plus: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 5v14"/>
+      <path d="M5 12h14"/>
+    </svg>
+  `,
+  search: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7"/>
+      <path d="m20 20-3.5-3.5"/>
+    </svg>
+  `,
+  card: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+      <path d="M3 10h18"/>
+    </svg>
+  `,
+  clock: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 7v5l3 2"/>
+    </svg>
+  `,
+  checkCircle: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="m9 12 2 2 4-4"/>
+    </svg>
+  `,
+  sort: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m7 15 5 5 5-5"/>
+      <path d="m7 9 5-5 5 5"/>
+    </svg>
+  `,
+  sortAsc: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m7 14 5-5 5 5"/>
+    </svg>
+  `,
+  sortDesc: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="m7 10 5 5 5-5"/>
+    </svg>
+  `,
 };
+
+/**
+ * Renders a static SVG icon inside a span element.
+ */
+export function createIconSpan(iconKey, className = '') {
+  const span = document.createElement('span');
+  if (className) {
+    span.className = className;
+  }
+  span.setAttribute('aria-hidden', 'true');
+  span.innerHTML = ICONS[iconKey] ?? '';
+  return span;
+}

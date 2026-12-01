@@ -147,14 +147,8 @@ function buildStubDataset() {
   };
 }
 
-function getDevStubMode() {
+function getStubMode() {
   if (typeof window === 'undefined') return null;
-  const isLocalDev =
-    import.meta.env?.DEV ||
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1';
-  if (!isLocalDev) return null;
-
   const params = new URLSearchParams(window.location.search);
   return params.get('stub');
 }
@@ -164,14 +158,14 @@ function wait(ms) {
 }
 
 export async function loadBoardDependencies() {
-  const mode = getDevStubMode();
+  const mode = getStubMode();
 
   if (mode === 'slow') {
     await wait(900);
   }
 
   if (mode === 'error') {
-    throw new Error('Stub error: could not fetch board dependency data.');
+    return { error: 'Stub error: could not fetch board dependency data.' };
   }
 
   if (mode === 'empty') {
@@ -185,7 +179,6 @@ export async function loadBoardDependencies() {
   return buildStubDataset();
 }
 
-export function openCard(cardId) {
+export function openCard() {
   // TODO: t.showCard(id), verify whether it closes the modal
-  console.debug('[stubSource] openCard:', cardId);
 }

@@ -12,8 +12,9 @@ import {
   TONE_COLORS,
 } from './config/overview.js';
 import { loadBoardDependencies, openCard } from './data/dataSource.js';
-import { ICONS } from './icons.js';
 import { selectOverviewMetrics } from './selectors/overview.js';
+import { createDependenciesView } from './ui/dependenciesView.js';
+import { createIconSpan } from './ui/icons.js';
 import { formatShortDate, pluralize } from './utils/formatters.js';
 
 function initTrelloIframe() {
@@ -43,6 +44,15 @@ const state = {
 };
 
 const appRoot = document.getElementById('app');
+let liveRegionEl = null;
+
+function announce(text) {
+  if (liveRegionEl) {
+    liveRegionEl.textContent = text;
+  }
+}
+
+const dependenciesView = createDependenciesView({ announce });
 
 function applyToneVars(element, toneKey, labelToneKey) {
   const tone = TONE_COLORS[toneKey];
@@ -57,15 +67,10 @@ function applyToneVars(element, toneKey, labelToneKey) {
   }
 }
 
-function createIconSpan(iconKey, className) {
-  const span = document.createElement('span');
-  span.className = className;
-  span.setAttribute('aria-hidden', 'true');
-  span.innerHTML = ICONS[iconKey] ?? '';
-  return span;
-}
-
 function getAnnouncementText() {
+  if (state.activeView === 'dependencies') {
+    return dependenciesView.getAnnouncement();
+  }
   if (state.activeView !== 'overview') {
     const activeNav = NAV_ITEMS.find((item) => item.id === state.activeView);
     return activeNav ? `${activeNav.label}: ${OVERVIEW_COPY.placeholderMessage}` : '';
@@ -408,16 +413,19 @@ function render() {
   body.appendChild(buildSidebar());
 
   const main = document.createElement('main');
-  main.className = 'main-content';
+  main.className =
+    state.activeView === 'dependencies' ? 'main-content main-content-fixed' : 'main-content';
 
-  const liveRegion = document.createElement('div');
-  liveRegion.className = 'sr-only';
-  liveRegion.setAttribute('aria-live', 'polite');
-  liveRegion.textContent = getAnnouncementText();
-  main.appendChild(liveRegion);
+  liveRegionEl = document.createElement('div');
+  liveRegionEl.className = 'sr-only';
+  liveRegionEl.setAttribute('aria-live', 'polite');
+  liveRegionEl.textContent = getAnnouncementText();
+  main.appendChild(liveRegionEl);
 
   if (state.activeView === 'overview') {
     main.appendChild(buildOverviewContent());
+  } else if (state.activeView === 'dependencies') {
+    dependenciesView.mount(main);
   } else {
     const activeNav = NAV_ITEMS.find((item) => item.id === state.activeView) ?? NAV_ITEMS[0];
     main.appendChild(buildPlaceholderView(activeNav));
@@ -434,14 +442,20 @@ async function loadOverviewData() {
 
   try {
     const rawData = await loadBoardDependencies();
-    const metrics = selectOverviewMetrics(rawData, THRESHOLDS);
-
-    if (!metrics.hasDependencies) {
-      state.metrics = metrics;
-      state.status = 'empty';
+    if (rawData?.error) {
+      state.metrics = null;
+      state.status = 'error';
+      state.errorMessage = rawData.error;
     } else {
-      state.metrics = metrics;
-      state.status = 'ready';
+      const metrics = selectOverviewMetrics(rawData, THRESHOLDS);
+
+      if (!metrics.hasDependencies) {
+        state.metrics = metrics;
+        state.status = 'empty';
+      } else {
+        state.metrics = metrics;
+        state.status = 'ready';
+      }
     }
   } catch (err) {
     state.metrics = null;

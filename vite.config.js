@@ -5,6 +5,9 @@ export default defineConfig({
   define: {
     __TRELLO_APP_KEY__: JSON.stringify(process.env.TRELLO_APP_KEY || ''),
   },
+  esbuild: {
+    drop: ['console', 'debugger'],
+  },
   build: {
     rollupOptions: {
       input: {

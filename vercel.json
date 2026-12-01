@@ -1,4 +1,9 @@
 {
+  "build": {
+    "env": {
+      "VITE_ENABLE_STUBS": "true"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

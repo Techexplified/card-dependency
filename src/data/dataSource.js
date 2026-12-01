@@ -6,19 +6,20 @@
  * - openCard(cardId) -> void
  *
  * Dependencies view contract:
- * - queryDependencies({ search, boardId, listId, type, status, sortKey, sortDir, page, pageSize })
+ * - queryDependencies({ search, listId, type, status, sortKey, sortDir, page, pageSize })
  *   -> Promise<{ items, total, page, pageSize, error?: string }>
  *   Row shape:
  *   {
  *     id: string,
- *     card: { id: string, title: string, boardId: string, boardName: string, listName: string },
+ *     card: { id: string, title: string, listName: string },
  *     type: 'depends_on' | 'blocks',
  *     related: { id: string, title: string },
  *     status: 'blocked' | 'in_progress' | 'waiting' | 'resolved',
  *     waitingDays: number | null
  *   }
- * - getDependencyFilterOptions() -> Promise<{ boards: Array<{id, name}>, lists: Array<{id, name}>, error?: string }>
+ * - getDependencyFilterOptions() -> Promise<{ lists: Array<{id, name}>, error?: string }>
  *
+ * TODO: Scope is the current board only, so reads can use t.cards()/REST client-side; link storage will need our own database.
  * TODO: Implement src/data/trelloSource.js with this same interface once Trello API and backend storage are connected.
  * TODO: Real trelloSource.js will need link storage in our own database.
  * TODO: Status derivation is undefined and must be defined with the backend.
@@ -56,7 +57,6 @@ export async function getDependencyFilterOptions() {
     return stub.getDependencyFilterOptions();
   }
   return {
-    boards: [],
     lists: [],
     error: NOT_CONNECTED_MESSAGE,
   };

@@ -1,15 +1,11 @@
 import { queryDependenciesSelector } from '../selectors/dependencies.js';
 
 // TODO: Unify Overview and Dependencies stub datasets later.
+// TODO: Scope is the current board only, so reads can use t.cards()/REST client-side; link storage will need our own database.
 // TODO: Real trelloSource.js will need link storage in our own database.
 // TODO: Status derivation is undefined and must be defined with the backend.
 // TODO: Trello caps cards-on-board calls at 1000 so handle truncation.
 // TODO: Real pagination may move server-side.
-
-const STUB_BOARDS = [
-  { id: 'product-board', name: 'Product Board' },
-  { id: 'design-board', name: 'Design Board' },
-];
 
 const STUB_LISTS = [
   { id: 'In Progress', name: 'In Progress' },
@@ -25,8 +21,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-onboarding',
       title: 'Build onboarding flow',
-      boardId: 'product-board',
-      boardName: 'Product Board',
       listName: 'In Progress',
     },
     type: 'depends_on',
@@ -39,8 +33,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-onboarding',
       title: 'Build onboarding flow',
-      boardId: 'product-board',
-      boardName: 'Product Board',
       listName: 'In Progress',
     },
     type: 'depends_on',
@@ -53,8 +45,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-api-design',
       title: 'Finalize API design',
-      boardId: 'design-board',
-      boardName: 'Design Board',
       listName: 'In Review',
     },
     type: 'blocks',
@@ -67,8 +57,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-analytics',
       title: 'Set up analytics',
-      boardId: 'product-board',
-      boardName: 'Product Board',
       listName: 'In Progress',
     },
     type: 'blocks',
@@ -81,8 +69,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-checkout-design',
       title: 'Approve checkout design',
-      boardId: 'design-board',
-      boardName: 'Design Board',
       listName: 'In Review',
     },
     type: 'depends_on',
@@ -95,8 +81,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-webhook-retry',
       title: 'Implement multi-region webhook retry queue with exponential backoff and dead-letter alerts',
-      boardId: 'product-board',
-      boardName: 'Product Board',
       listName: 'Backlog',
     },
     type: 'depends_on',
@@ -109,8 +93,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-html-escape-test',
       title: '<b>Test</b> card',
-      boardId: 'design-board',
-      boardName: 'Design Board',
       listName: 'Ready for QA',
     },
     type: 'blocks',
@@ -123,8 +105,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-design-tokens',
       title: 'Audit dark mode contrast tokens',
-      boardId: 'design-board',
-      boardName: 'Design Board',
       listName: 'Done',
     },
     type: 'blocks',
@@ -137,8 +117,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-sso-callback',
       title: 'Verify OAuth callback allowlist',
-      boardId: 'product-board',
-      boardName: 'Product Board',
       listName: 'In Review',
     },
     type: 'depends_on',
@@ -151,8 +129,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-billing-portal',
       title: 'Migrate invoice export worker',
-      boardId: 'product-board',
-      boardName: 'Product Board',
       listName: 'Ready for QA',
     },
     type: 'blocks',
@@ -165,8 +141,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-empty-states',
       title: 'Design empty state illustrations',
-      boardId: 'design-board',
-      boardName: 'Design Board',
       listName: 'Backlog',
     },
     type: 'depends_on',
@@ -179,8 +153,6 @@ const STUB_DEPENDENCIES = [
     card: {
       id: 'card-mobile-nav',
       title: 'Refine responsive modal drawer',
-      boardId: 'design-board',
-      boardName: 'Design Board',
       listName: 'Done',
     },
     type: 'blocks',
@@ -229,18 +201,16 @@ export async function getDependencyFilterOptions() {
 
   if (mode === 'error') {
     return {
-      boards: [],
       lists: [],
       error: 'Stub error: could not load dependency filter options.',
     };
   }
 
   if (mode === 'empty') {
-    return { boards: [], lists: [] };
+    return { lists: [] };
   }
 
   return {
-    boards: STUB_BOARDS,
     lists: STUB_LISTS,
   };
 }

@@ -5,7 +5,6 @@ import {
   DEPENDENCY_PAGE_SIZE,
   DEPENDENCY_STATUS_MAP,
   DEPENDENCY_TYPE_LABELS,
-  MULTI_BOARD,
   SEARCH_DEBOUNCE_MS,
 } from '../config/dependencies.js';
 import {
@@ -62,7 +61,6 @@ export function createDependenciesView({ announce }) {
   const store = {
     search: '',
     filters: {
-      boardId: 'all',
       listId: 'all',
       type: 'all',
       status: 'all',
@@ -76,7 +74,6 @@ export function createDependenciesView({ announce }) {
     total: 0,
     items: [],
     filterOptions: {
-      boards: [],
       lists: [],
     },
     selectedIds: new Set(),
@@ -98,7 +95,6 @@ export function createDependenciesView({ announce }) {
   function hasActiveFilters() {
     return (
       store.search.trim() !== '' ||
-      store.filters.boardId !== 'all' ||
       store.filters.listId !== 'all' ||
       store.filters.type !== 'all' ||
       store.filters.status !== 'all'
@@ -119,16 +115,13 @@ export function createDependenciesView({ announce }) {
     }
 
     for (const filterDef of DEPENDENCY_FILTERS) {
-      if (filterDef.requiresMultiBoard && !MULTI_BOARD) continue;
       const selectEl = filterSelectEls.get(filterDef.id);
       if (!selectEl) continue;
 
       const dynamicOptions =
-        filterDef.source === 'boards'
-          ? store.filterOptions.boards
-          : filterDef.source === 'lists'
-            ? store.filterOptions.lists
-            : filterDef.options ?? [];
+        filterDef.source === 'lists'
+          ? store.filterOptions.lists
+          : filterDef.options ?? [];
 
       const currentValue = store.filters[filterDef.id] ?? 'all';
       selectEl.replaceChildren();
@@ -225,8 +218,6 @@ export function createDependenciesView({ announce }) {
     filterSelectEls = new Map();
 
     for (const filterDef of DEPENDENCY_FILTERS) {
-      if (filterDef.requiresMultiBoard && !MULTI_BOARD) continue;
-
       const control = document.createElement('div');
       control.className = 'filter-control';
 
@@ -464,9 +455,7 @@ export function createDependenciesView({ announce }) {
 
       const cardMeta = document.createElement('div');
       cardMeta.className = 'card-cell-meta';
-      cardMeta.textContent = MULTI_BOARD
-        ? `${row.card.boardName}  •  ${row.card.listName}`
-        : row.card.listName;
+      cardMeta.textContent = row.card.listName;
 
       cardText.appendChild(cardTitle);
       cardText.appendChild(cardMeta);
@@ -695,7 +684,6 @@ export function createDependenciesView({ announce }) {
           onAction: () => {
             store.search = '';
             store.filters = {
-              boardId: 'all',
               listId: 'all',
               type: 'all',
               status: 'all',
@@ -735,7 +723,6 @@ export function createDependenciesView({ announce }) {
 
       const queryPromise = queryDependencies({
         search: store.search,
-        boardId: store.filters.boardId,
         listId: store.filters.listId,
         type: store.filters.type,
         status: store.filters.status,
@@ -761,7 +748,6 @@ export function createDependenciesView({ announce }) {
           return;
         }
         store.filterOptions = {
-          boards: optionsResult.boards ?? [],
           lists: optionsResult.lists ?? [],
         };
         store.optionsLoaded = true;

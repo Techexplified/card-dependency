@@ -1,5 +1,3 @@
-export const MULTI_BOARD = true;
-
 export const DEPENDENCY_PAGE_SIZE = 5;
 
 export const SEARCH_DEBOUNCE_MS = 250;
@@ -17,7 +15,6 @@ export const DEPENDENCY_STATUS_MAP = {
 };
 
 export const DEPENDENCY_FILTERS = [
-  { id: 'boardId', label: 'Board', requiresMultiBoard: true, source: 'boards' },
   { id: 'listId', label: 'List', source: 'lists' },
   {
     id: 'type',
@@ -57,7 +54,7 @@ export const DEPENDENCY_COLUMNS = [
 
 export const DEPENDENCIES_COPY = {
   title: 'Dependencies',
-  subtitle: 'All dependency relationships across your boards.',
+  subtitle: 'All dependency relationships on this board.',
   addButtonLabel: 'Add Dependency',
   dialogTitle: 'Add Dependency',
   dialogMessage: 'Coming soon',
@@ -71,7 +68,7 @@ export const DEPENDENCIES_COPY = {
   clearFiltersLabel: 'Clear filters',
   retryLabel: 'Retry',
   emptyTitle: 'No dependencies found',
-  emptyDescription: 'There are no card dependency relationships on your boards yet.',
+  emptyDescription: 'There are no card dependency relationships on this board yet.',
   filteredEmptyTitle: 'No matching dependencies',
   filteredEmptyDescription: 'Try adjusting your search or filter selections.',
   errorTitle: 'Unable to load dependencies',

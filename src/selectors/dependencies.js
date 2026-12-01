@@ -3,13 +3,10 @@
  * No Trello API calls so the exact same logic works on stub data and real data.
  */
 
-export function filterDependencies(rows, { search = '', boardId = 'all', listId = 'all', type = 'all', status = 'all' } = {}) {
+export function filterDependencies(rows, { search = '', listId = 'all', type = 'all', status = 'all' } = {}) {
   const normalizedSearch = search.trim().toLowerCase();
 
   return rows.filter((row) => {
-    if (boardId && boardId !== 'all' && row.card.boardId !== boardId) {
-      return false;
-    }
     if (listId && listId !== 'all' && row.card.listName !== listId) {
       return false;
     }

@@ -1185,6 +1185,205 @@ select:focus-visible {
   border-color: rgba(255, 255, 255, 0.24);
 }
 
+/* Blocked Cards – Action Center */
+.blocked-header {
+  margin-bottom: 14px;
+  flex-shrink: 0;
+}
+
+.blocked-tiles-slot {
+  flex-shrink: 0;
+  margin-bottom: 14px;
+}
+
+.stats-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.stat-tile-compact {
+  padding: 12px 14px;
+  gap: 12px;
+}
+
+.stat-tile-compact .stat-icon-tile {
+  width: 44px;
+  height: 44px;
+}
+
+.stat-tile-compact .stat-icon-tile svg {
+  width: 20px;
+  height: 20px;
+}
+
+.stat-tile-compact .stat-value {
+  font-size: 24px;
+}
+
+.skeleton-tile-compact {
+  height: 70px;
+}
+
+.blocked-table .col-card {
+  width: 36%;
+}
+
+.col-blockedBy {
+  width: 112px;
+}
+
+.blocked-table .col-waitingFor {
+  width: 108px;
+}
+
+.col-due {
+  width: 146px;
+}
+
+.waiting-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 11px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.waiting-chip-danger {
+  background: rgba(185, 28, 48, 0.34);
+  border: 1px solid rgba(239, 91, 108, 0.45);
+  color: #fda4af;
+}
+
+.waiting-chip-warning {
+  background: rgba(161, 98, 7, 0.36);
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  color: #fde047;
+}
+
+.waiting-chip-neutral {
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  color: #cbd5e1;
+}
+
+.due-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.due-date-text {
+  font-size: 12.5px;
+  color: #e2e8f0;
+}
+
+.overdue-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(185, 28, 48, 0.38);
+  border: 1px solid rgba(239, 91, 108, 0.5);
+  color: #fda4af;
+}
+
+.blocked-bottom-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-top: 12px;
+}
+
+.selected-count-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.bulk-action-wrap {
+  position: relative;
+}
+
+.bulk-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: var(--bg-control);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.bulk-action-btn:hover:not(:disabled) {
+  background: var(--bg-surface-hover);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.bulk-action-btn:disabled {
+  opacity: 0.48;
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.bulk-action-chevron {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bulk-action-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.bulk-action-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  min-width: 170px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #151b38;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  z-index: 20;
+}
+
+.bulk-menu-item {
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: left;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+@media (max-width: 720px) {
+  .stats-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 720px) {
   .app-body {
     flex-direction: column;

@@ -19,11 +19,23 @@
  *   }
  * - getDependencyFilterOptions() -> Promise<{ lists: Array<{id, name}>, error?: string }>
  *
+ * Blocked Cards view contract:
+ * - queryBlockedCards({ search, waitingMin, listId, assigneeId, sortKey, sortDir })
+ *   -> Promise<{ items, summary: { blocked, overdueBlockers, waiting7 }, now, error?: string }>
+ *   Row shape:
+ *   {
+ *     card: { id: string, title: string, listName: string, due: string | null, dueComplete: boolean, memberIds: string[] },
+ *     blockedBy: Array<{ id: string, title: string, due: string | null, dueComplete: boolean }>,
+ *     waitingDays: number | null
+ *   }
+ *   summary is always computed from the full unfiltered dataset.
+ * - getBlockedFilterOptions() -> Promise<{ lists: Array<{id, name}>, members: Array<{id, name}>, error?: string }>
+ *
  * TODO: Scope is the current board only, so reads can use t.cards()/REST client-side; link storage will need our own database.
- * TODO: Implement src/data/trelloSource.js with this same interface once Trello API and backend storage are connected.
- * TODO: Real trelloSource.js will need link storage in our own database.
+ * TODO: Trello has no "blocked since" field, so waitingDays needs link creation time from our own storage.
+ * TODO: Trello caps cards-on-board calls at 1000, handle truncation.
+ * TODO: Real blocker links need our own database; implement src/data/trelloSource.js with this same interface later.
  * TODO: Status derivation is undefined and must be defined with the backend.
- * TODO: Trello caps cards-on-board calls at 1000 so handle truncation.
  * TODO: Real pagination may move server-side.
  */
 
@@ -58,6 +70,31 @@ export async function getDependencyFilterOptions() {
   }
   return {
     lists: [],
+    error: NOT_CONNECTED_MESSAGE,
+  };
+}
+
+export async function queryBlockedCards(params = {}) {
+  if (import.meta.env.VITE_ENABLE_STUBS === 'true') {
+    const stub = await import('./blockedStub.js');
+    return stub.queryBlockedCards(params);
+  }
+  return {
+    items: [],
+    summary: { blocked: 0, overdueBlockers: 0, waiting7: 0 },
+    now: null,
+    error: NOT_CONNECTED_MESSAGE,
+  };
+}
+
+export async function getBlockedFilterOptions() {
+  if (import.meta.env.VITE_ENABLE_STUBS === 'true') {
+    const stub = await import('./blockedStub.js');
+    return stub.getBlockedFilterOptions();
+  }
+  return {
+    lists: [],
+    members: [],
     error: NOT_CONNECTED_MESSAGE,
   };
 }

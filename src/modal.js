@@ -9,12 +9,14 @@ import {
   NAV_ITEMS,
   STAT_TILES,
   THRESHOLDS,
-  TONE_COLORS,
 } from './config/overview.js';
 import { loadBoardDependencies, openCard } from './data/dataSource.js';
 import { selectOverviewMetrics } from './selectors/overview.js';
+import { createBlockedCardsView } from './ui/blockedCardsView.js';
+import { buildStatePanel } from './ui/controls.js';
 import { createDependenciesView } from './ui/dependenciesView.js';
 import { createIconSpan } from './ui/icons.js';
+import { applyToneVars, buildStatTilesGrid } from './ui/statTiles.js';
 import { formatShortDate, pluralize } from './utils/formatters.js';
 
 function initTrelloIframe() {
@@ -53,23 +55,14 @@ function announce(text) {
 }
 
 const dependenciesView = createDependenciesView({ announce });
-
-function applyToneVars(element, toneKey, labelToneKey) {
-  const tone = TONE_COLORS[toneKey];
-  if (tone) {
-    element.style.setProperty('--tone-color', tone.color);
-    element.style.setProperty('--tone-surface', tone.surface);
-    element.style.setProperty('--tone-border', tone.border);
-    element.style.setProperty('--tone-glow', tone.glow);
-  }
-  if (labelToneKey && TONE_COLORS[labelToneKey]) {
-    element.style.setProperty('--label-tone-color', TONE_COLORS[labelToneKey].color);
-  }
-}
+const blockedCardsView = createBlockedCardsView({ announce });
 
 function getAnnouncementText() {
   if (state.activeView === 'dependencies') {
     return dependenciesView.getAnnouncement();
+  }
+  if (state.activeView === 'blocked-cards') {
+    return blockedCardsView.getAnnouncement();
   }
   if (state.activeView !== 'overview') {
     const activeNav = NAV_ITEMS.find((item) => item.id === state.activeView);
@@ -204,38 +197,6 @@ function buildLoadingOverview() {
   return fragment;
 }
 
-function buildStatePanel({ icon, isError = false, title, description, actionLabel, onAction }) {
-  const panel = document.createElement('section');
-  panel.className = 'state-panel';
-
-  const iconWrap = createIconSpan(
-    icon,
-    isError ? 'state-icon state-icon-error' : 'state-icon'
-  );
-  panel.appendChild(iconWrap);
-
-  const heading = document.createElement('h3');
-  heading.className = 'state-title';
-  heading.textContent = title;
-  panel.appendChild(heading);
-
-  const desc = document.createElement('p');
-  desc.className = 'state-description';
-  desc.textContent = description;
-  panel.appendChild(desc);
-
-  if (actionLabel && onAction) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'retry-btn';
-    btn.textContent = actionLabel;
-    btn.addEventListener('click', onAction);
-    panel.appendChild(btn);
-  }
-
-  return panel;
-}
-
 function buildAttentionMeta(item) {
   const meta = document.createElement('div');
   meta.className = 'attention-meta';
@@ -265,36 +226,15 @@ function buildReadyOverview() {
   const fragment = document.createDocumentFragment();
   const { counts, needsAttentionCount, needsAttentionItems } = state.metrics;
 
-  const statsGrid = document.createElement('section');
-  statsGrid.className = 'stats-grid';
-  statsGrid.setAttribute('aria-label', 'Dependency metrics');
-
-  for (const tileDef of STAT_TILES) {
-    const tile = document.createElement('article');
-    tile.className = 'stat-tile';
-    applyToneVars(tile, tileDef.tone, tileDef.labelTone);
-
-    tile.appendChild(createIconSpan(tileDef.icon, 'stat-icon-tile'));
-
-    const content = document.createElement('div');
-    content.className = 'stat-content';
-
-    const valueEl = document.createElement('div');
-    valueEl.className = 'stat-value';
-    valueEl.textContent = String(counts[tileDef.id] ?? 0);
-
-    const labelEl = document.createElement('div');
-    labelEl.className =
-      tileDef.labelTone === 'danger' ? 'stat-label stat-label-danger' : 'stat-label';
-    labelEl.textContent = tileDef.label;
-
-    content.appendChild(valueEl);
-    content.appendChild(labelEl);
-    tile.appendChild(content);
-    statsGrid.appendChild(tile);
-  }
-
-  fragment.appendChild(statsGrid);
+  fragment.appendChild(
+    buildStatTilesGrid({
+      tiles: STAT_TILES,
+      counts,
+      ariaLabel: 'Dependency metrics',
+      columns: 2,
+      useLabelTone: true,
+    })
+  );
 
   const attentionSection = document.createElement('section');
   attentionSection.setAttribute('aria-labelledby', 'needs-attention-heading');
@@ -413,8 +353,9 @@ function render() {
   body.appendChild(buildSidebar());
 
   const main = document.createElement('main');
-  main.className =
-    state.activeView === 'dependencies' ? 'main-content main-content-fixed' : 'main-content';
+  const isFixedLayout =
+    state.activeView === 'dependencies' || state.activeView === 'blocked-cards';
+  main.className = isFixedLayout ? 'main-content main-content-fixed' : 'main-content';
 
   liveRegionEl = document.createElement('div');
   liveRegionEl.className = 'sr-only';
@@ -426,6 +367,8 @@ function render() {
     main.appendChild(buildOverviewContent());
   } else if (state.activeView === 'dependencies') {
     dependenciesView.mount(main);
+  } else if (state.activeView === 'blocked-cards') {
+    blockedCardsView.mount(main);
   } else {
     const activeNav = NAV_ITEMS.find((item) => item.id === state.activeView) ?? NAV_ITEMS[0];
     main.appendChild(buildPlaceholderView(activeNav));

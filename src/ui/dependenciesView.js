@@ -13,8 +13,15 @@ import {
   queryDependencies,
 } from '../data/dataSource.js';
 import { pluralize } from '../utils/formatters.js';
+import {
+  buildFilterSelect,
+  buildSearchInput,
+  buildStatePanel,
+  syncFilterSelectOptions,
+} from './controls.js';
 import { openDialog } from './dialog.js';
 import { createIconSpan } from './icons.js';
+import { buildTableShell, buildTableSkeleton } from './tableShell.js';
 
 export function getPaginationTokens(currentPage, totalPages) {
   if (totalPages <= 5) {
@@ -85,7 +92,6 @@ export function createDependenciesView({ announce }) {
     requestId: 0,
   };
 
-  let debounceTimer = null;
   let rootEl = null;
   let searchInputEl = null;
   let filterSelectEls = new Map();
@@ -123,23 +129,12 @@ export function createDependenciesView({ announce }) {
           ? store.filterOptions.lists
           : filterDef.options ?? [];
 
-      const currentValue = store.filters[filterDef.id] ?? 'all';
-      selectEl.replaceChildren();
-
-      const allOption = document.createElement('option');
-      allOption.value = 'all';
-      allOption.textContent = `${filterDef.label}: ${DEPENDENCIES_COPY.allOptionLabel}`;
-      selectEl.appendChild(allOption);
-
-      for (const opt of dynamicOptions) {
-        const optionEl = document.createElement('option');
-        optionEl.value = opt.id;
-        optionEl.textContent = `${filterDef.label}: ${opt.name ?? opt.label}`;
-        selectEl.appendChild(optionEl);
-      }
-
-      const validOption = Array.from(selectEl.options).some((opt) => opt.value === currentValue);
-      selectEl.value = validOption ? currentValue : 'all';
+      syncFilterSelectOptions(selectEl, {
+        label: filterDef.label,
+        allLabel: DEPENDENCIES_COPY.allOptionLabel,
+        options: dynamicOptions,
+        currentValue: store.filters[filterDef.id],
+      });
     }
   }
 
@@ -186,55 +181,35 @@ export function createDependenciesView({ announce }) {
     const toolbar = document.createElement('div');
     toolbar.className = 'deps-toolbar';
 
-    const searchWrap = document.createElement('div');
-    searchWrap.className = 'search-input-wrap';
-    searchWrap.appendChild(createIconSpan('search', 'search-icon'));
-
-    const input = document.createElement('input');
-    input.type = 'search';
-    input.className = 'search-input';
-    input.placeholder = DEPENDENCIES_COPY.searchPlaceholder;
-    input.setAttribute('aria-label', DEPENDENCIES_COPY.searchAriaLabel);
-    input.value = store.search;
-
-    input.addEventListener('input', () => {
-      const nextValue = input.value;
-      if (debounceTimer) {
-        clearTimeout(debounceTimer);
-      }
-      debounceTimer = setTimeout(() => {
+    const searchControl = buildSearchInput({
+      value: store.search,
+      placeholder: DEPENDENCIES_COPY.searchPlaceholder,
+      ariaLabel: DEPENDENCIES_COPY.searchAriaLabel,
+      debounceMs: SEARCH_DEBOUNCE_MS,
+      onSearch: (nextValue) => {
         store.search = nextValue;
         store.page = 1;
         fetchDependencies();
-      }, SEARCH_DEBOUNCE_MS);
+      },
     });
-
-    searchInputEl = input;
-    searchWrap.appendChild(input);
-    toolbar.appendChild(searchWrap);
+    searchInputEl = searchControl.inputEl;
+    toolbar.appendChild(searchControl.element);
 
     const filtersGroup = document.createElement('div');
     filtersGroup.className = 'deps-filters';
     filterSelectEls = new Map();
 
     for (const filterDef of DEPENDENCY_FILTERS) {
-      const control = document.createElement('div');
-      control.className = 'filter-control';
-
-      const select = document.createElement('select');
-      select.className = 'filter-select';
-      select.setAttribute('aria-label', filterDef.label);
-
-      select.addEventListener('change', () => {
-        store.filters[filterDef.id] = select.value;
-        store.page = 1;
-        fetchDependencies();
+      const { element, selectEl } = buildFilterSelect({
+        label: filterDef.label,
+        onChange: (value) => {
+          store.filters[filterDef.id] = value;
+          store.page = 1;
+          fetchDependencies();
+        },
       });
-
-      filterSelectEls.set(filterDef.id, select);
-      control.appendChild(select);
-      control.appendChild(createIconSpan('chevronDown', 'filter-chevron'));
-      filtersGroup.appendChild(control);
+      filterSelectEls.set(filterDef.id, selectEl);
+      filtersGroup.appendChild(element);
     }
 
     toolbar.appendChild(filtersGroup);
@@ -256,192 +231,8 @@ export function createDependenciesView({ announce }) {
     fetchDependencies();
   }
 
-  function updateHeaderCheckboxState(headerCheckbox) {
-    const visibleIds = store.items.map((item) => item.id);
-    if (visibleIds.length === 0) {
-      headerCheckbox.checked = false;
-      headerCheckbox.indeterminate = false;
-      headerCheckbox.disabled = true;
-      return;
-    }
-
-    headerCheckbox.disabled = false;
-    const selectedCount = visibleIds.filter((id) => store.selectedIds.has(id)).length;
-    headerCheckbox.checked = selectedCount === visibleIds.length;
-    headerCheckbox.indeterminate = selectedCount > 0 && selectedCount < visibleIds.length;
-  }
-
-  function buildSkeletonTable() {
-    const wrap = document.createElement('div');
-    wrap.className = 'deps-table-scroll';
-
-    const list = document.createElement('div');
-    list.className = 'deps-skeleton-list';
-    for (let i = 0; i < store.pageSize; i += 1) {
-      const row = document.createElement('div');
-      row.className = 'deps-skeleton-row';
-      row.setAttribute('aria-hidden', 'true');
-      list.appendChild(row);
-    }
-    wrap.appendChild(list);
-    return wrap;
-  }
-
-  function buildStatePanel({ icon, isError = false, title, description, actionLabel, onAction }) {
-    const panel = document.createElement('section');
-    panel.className = 'state-panel';
-
-    const iconWrap = createIconSpan(
-      icon,
-      isError ? 'state-icon state-icon-error' : 'state-icon'
-    );
-    panel.appendChild(iconWrap);
-
-    const heading = document.createElement('h3');
-    heading.className = 'state-title';
-    heading.textContent = title;
-    panel.appendChild(heading);
-
-    const desc = document.createElement('p');
-    desc.className = 'state-description';
-    desc.textContent = description;
-    panel.appendChild(desc);
-
-    if (actionLabel && onAction) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'retry-btn';
-      btn.textContent = actionLabel;
-      btn.addEventListener('click', onAction);
-      panel.appendChild(btn);
-    }
-
-    return panel;
-  }
-
-  function buildTable() {
-    const scrollWrap = document.createElement('div');
-    scrollWrap.className = store.isUpdating
-      ? 'deps-table-scroll is-updating'
-      : 'deps-table-scroll';
-
-    // TODO: Add bulk actions bar here when bulk operations (e.g. remove/resolve) are implemented.
-
-    const table = document.createElement('table');
-    table.className = 'deps-table';
-
-    const thead = document.createElement('thead');
-    const headerRow = document.createElement('tr');
-
-    let headerCheckbox = null;
-    const rowCheckboxes = [];
-
-    for (const col of DEPENDENCY_COLUMNS) {
-      const th = document.createElement('th');
-      th.scope = 'col';
-      th.className = `col-${col.id}`;
-
-      if (col.kind === 'select') {
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.className = 'table-checkbox';
-        cb.setAttribute('aria-label', DEPENDENCIES_COPY.selectAllLabel);
-        headerCheckbox = cb;
-
-        cb.addEventListener('change', () => {
-          const checkAll = cb.checked;
-          for (const item of store.items) {
-            if (checkAll) {
-              store.selectedIds.add(item.id);
-            } else {
-              store.selectedIds.delete(item.id);
-            }
-          }
-          for (const rowCb of rowCheckboxes) {
-            rowCb.checked = checkAll;
-          }
-          updateHeaderCheckboxState(cb);
-        });
-
-        th.appendChild(cb);
-      } else if (col.sortable) {
-        const isCurrentSort = store.sort.key === col.sortKey && store.sort.dir !== 'none';
-        const ariaSort = !isCurrentSort
-          ? 'none'
-          : store.sort.dir === 'asc'
-            ? 'ascending'
-            : 'descending';
-        th.setAttribute('aria-sort', ariaSort);
-
-        const sortBtn = document.createElement('button');
-        sortBtn.type = 'button';
-        sortBtn.className = isCurrentSort ? 'th-sort-btn is-sorted' : 'th-sort-btn';
-
-        const labelSpan = document.createElement('span');
-        labelSpan.textContent = col.label;
-        sortBtn.appendChild(labelSpan);
-
-        const iconKey = !isCurrentSort
-          ? 'sort'
-          : store.sort.dir === 'asc'
-            ? 'sortAsc'
-            : 'sortDesc';
-        sortBtn.appendChild(createIconSpan(iconKey, 'sort-icon'));
-
-        sortBtn.addEventListener('click', () => {
-          cycleSort(col.sortKey);
-        });
-
-        th.appendChild(sortBtn);
-      } else if (col.srLabel) {
-        const sr = document.createElement('span');
-        sr.className = 'sr-only';
-        sr.textContent = col.srLabel;
-        th.appendChild(sr);
-      } else {
-        th.textContent = col.label;
-      }
-
-      headerRow.appendChild(th);
-    }
-
-    thead.appendChild(headerRow);
-    table.appendChild(thead);
-
-    const tbody = document.createElement('tbody');
-
-    for (const row of store.items) {
-      const tr = document.createElement('tr');
-      tr.className = 'deps-row';
-
-      // 1. Checkbox
-      const selectTd = document.createElement('td');
-      selectTd.className = 'col-select';
-      const rowCb = document.createElement('input');
-      rowCb.type = 'checkbox';
-      rowCb.className = 'table-checkbox';
-      rowCb.checked = store.selectedIds.has(row.id);
-      rowCb.setAttribute(
-        'aria-label',
-        `${DEPENDENCIES_COPY.selectRowPrefix} ${row.card.title}`
-      );
-      rowCb.addEventListener('change', () => {
-        if (rowCb.checked) {
-          store.selectedIds.add(row.id);
-        } else {
-          store.selectedIds.delete(row.id);
-        }
-        if (headerCheckbox) {
-          updateHeaderCheckboxState(headerCheckbox);
-        }
-      });
-      rowCheckboxes.push(rowCb);
-      selectTd.appendChild(rowCb);
-      tr.appendChild(selectTd);
-
-      // 2. Card
-      const cardTd = document.createElement('td');
-      cardTd.className = 'col-card';
+  function renderDependencyCell(td, col, row) {
+    if (col.kind === 'card') {
       const cardCell = document.createElement('div');
       cardCell.className = 'card-cell';
       cardCell.appendChild(createIconSpan('card', 'card-cell-icon'));
@@ -460,12 +251,11 @@ export function createDependenciesView({ announce }) {
       cardText.appendChild(cardTitle);
       cardText.appendChild(cardMeta);
       cardCell.appendChild(cardText);
-      cardTd.appendChild(cardCell);
-      tr.appendChild(cardTd);
+      td.appendChild(cardCell);
+      return;
+    }
 
-      // 3. Dependency Type
-      const typeTd = document.createElement('td');
-      typeTd.className = 'col-type';
+    if (col.kind === 'type') {
       const typeMeta = DEPENDENCY_TYPE_LABELS[row.type] ?? {
         label: row.type,
         tone: 'purple',
@@ -473,31 +263,28 @@ export function createDependenciesView({ announce }) {
       const typePill = document.createElement('span');
       typePill.className = `type-pill type-pill-${typeMeta.tone}`;
       typePill.textContent = typeMeta.label;
-      typeTd.appendChild(typePill);
-      tr.appendChild(typeTd);
+      td.appendChild(typePill);
+      return;
+    }
 
-      // 4. Arrow
-      const arrowTd = document.createElement('td');
-      arrowTd.className = 'col-arrow';
+    if (col.kind === 'arrow') {
       const arrowGlyph = document.createElement('span');
       arrowGlyph.className = 'arrow-glyph';
       arrowGlyph.setAttribute('aria-hidden', 'true');
       arrowGlyph.textContent = '→';
-      arrowTd.appendChild(arrowGlyph);
-      tr.appendChild(arrowTd);
+      td.appendChild(arrowGlyph);
+      return;
+    }
 
-      // 5. Related Card
-      const relatedTd = document.createElement('td');
-      relatedTd.className = 'col-related';
+    if (col.kind === 'related') {
       const relatedTitle = document.createElement('div');
       relatedTitle.className = 'related-card-title';
       relatedTitle.textContent = row.related.title;
-      relatedTd.appendChild(relatedTitle);
-      tr.appendChild(relatedTd);
+      td.appendChild(relatedTitle);
+      return;
+    }
 
-      // 6. Status
-      const statusTd = document.createElement('td');
-      statusTd.className = 'col-status';
+    if (col.kind === 'status') {
       const statusMeta = DEPENDENCY_STATUS_MAP[row.status] ?? {
         label: row.status,
         icon: null,
@@ -511,23 +298,21 @@ export function createDependenciesView({ announce }) {
       const statusLabel = document.createElement('span');
       statusLabel.textContent = statusMeta.label;
       statusPill.appendChild(statusLabel);
-      statusTd.appendChild(statusPill);
-      tr.appendChild(statusTd);
+      td.appendChild(statusPill);
+      return;
+    }
 
-      // 7. Waiting For
-      const waitingTd = document.createElement('td');
-      waitingTd.className = 'col-waitingFor';
+    if (col.kind === 'waitingFor') {
       const waitingSpan = document.createElement('span');
       waitingSpan.className =
         row.waitingDays == null ? 'waiting-text waiting-muted' : 'waiting-text';
       waitingSpan.textContent =
         row.waitingDays == null ? '–' : pluralize(row.waitingDays, 'day');
-      waitingTd.appendChild(waitingSpan);
-      tr.appendChild(waitingTd);
+      td.appendChild(waitingSpan);
+      return;
+    }
 
-      // 8. Action chevron
-      const actionTd = document.createElement('td');
-      actionTd.className = 'col-action';
+    if (col.kind === 'action') {
       const openBtn = document.createElement('button');
       openBtn.type = 'button';
       openBtn.className = 'row-open-btn';
@@ -539,19 +324,8 @@ export function createDependenciesView({ announce }) {
       openBtn.addEventListener('click', () => {
         openCard(row.card.id);
       });
-      actionTd.appendChild(openBtn);
-      tr.appendChild(actionTd);
-
-      tbody.appendChild(tr);
+      td.appendChild(openBtn);
     }
-
-    if (headerCheckbox) {
-      updateHeaderCheckboxState(headerCheckbox);
-    }
-
-    table.appendChild(tbody);
-    scrollWrap.appendChild(table);
-    return scrollWrap;
   }
 
   function buildFooter() {
@@ -640,7 +414,7 @@ export function createDependenciesView({ announce }) {
     footerSlotEl.replaceChildren();
 
     if (store.status === 'loading') {
-      bodySlotEl.appendChild(buildSkeletonTable());
+      bodySlotEl.appendChild(buildTableSkeleton(store.pageSize));
       footerSlotEl.appendChild(buildFooter());
       return;
     }
@@ -698,7 +472,22 @@ export function createDependenciesView({ announce }) {
       return;
     }
 
-    bodySlotEl.appendChild(buildTable());
+    // TODO: Add bulk actions bar here when bulk operations (e.g. remove/resolve) are implemented.
+    bodySlotEl.appendChild(
+      buildTableShell({
+        columns: DEPENDENCY_COLUMNS,
+        rows: store.items,
+        sort: store.sort,
+        selectedIds: store.selectedIds,
+        selectAllLabel: DEPENDENCIES_COPY.selectAllLabel,
+        getRowId: (row) => row.id,
+        getRowSelectLabel: (row) =>
+          `${DEPENDENCIES_COPY.selectRowPrefix} ${row.card.title}`,
+        onSort: cycleSort,
+        renderCell: renderDependencyCell,
+        isUpdating: store.isUpdating,
+      })
+    );
     footerSlotEl.appendChild(buildFooter());
   }
 

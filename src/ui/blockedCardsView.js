@@ -17,6 +17,7 @@ import {
   getBlockedWaitingTone,
   isCardOverdue,
 } from '../selectors/blocked.js';
+import { getDataVersion } from '../state/dataVersion.js';
 import { formatShortDate, pluralize } from '../utils/formatters.js';
 import {
   buildFilterSelect,
@@ -59,6 +60,7 @@ export function createBlockedCardsView({ announce }) {
     status: 'loading', // 'loading' | 'ready' | 'empty' | 'filteredEmpty' | 'error'
     isUpdating: false,
     hasLoadedOnce: false,
+    loadedVersion: getDataVersion(),
     optionsLoaded: false,
     errorMessage: '',
     requestId: 0,
@@ -570,6 +572,7 @@ export function createBlockedCardsView({ announce }) {
       };
       store.now = queryResult.now ?? null;
       store.hasLoadedOnce = true;
+      store.loadedVersion = getDataVersion();
       store.isUpdating = false;
 
       if (store.summary.blocked === 0) {
@@ -626,7 +629,7 @@ export function createBlockedCardsView({ announce }) {
 
     container.appendChild(rootEl);
 
-    if (!store.hasLoadedOnce) {
+    if (!store.hasLoadedOnce || store.loadedVersion !== getDataVersion()) {
       fetchBlockedCards();
     } else {
       syncToolbarControls();

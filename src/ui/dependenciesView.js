@@ -13,13 +13,14 @@ import {
   queryDependencies,
 } from '../data/dataSource.js';
 import { pluralize } from '../utils/formatters.js';
+import { getDataVersion, subscribeDataVersion } from '../state/dataVersion.js';
+import { openAddDependencyDialog } from './addDependencyDialog.js';
 import {
   buildFilterSelect,
   buildSearchInput,
   buildStatePanel,
   syncFilterSelectOptions,
 } from './controls.js';
-import { openDialog } from './dialog.js';
 import { createIconSpan } from './icons.js';
 import { buildTableShell, buildTableSkeleton } from './tableShell.js';
 
@@ -87,6 +88,7 @@ export function createDependenciesView({ announce }) {
     status: 'loading', // 'loading' | 'ready' | 'empty' | 'filteredEmpty' | 'error'
     isUpdating: false,
     hasLoadedOnce: false,
+    loadedVersion: getDataVersion(),
     optionsLoaded: false,
     errorMessage: '',
     requestId: 0,
@@ -165,12 +167,7 @@ export function createDependenciesView({ announce }) {
     addBtn.appendChild(label);
 
     addBtn.addEventListener('click', () => {
-      openDialog({
-        title: DEPENDENCIES_COPY.dialogTitle,
-        message: DEPENDENCIES_COPY.dialogMessage,
-        closeLabel: DEPENDENCIES_COPY.dialogCloseLabel,
-        triggerEl: addBtn,
-      });
+      openAddDependencyDialog();
     });
 
     header.appendChild(addBtn);
@@ -557,6 +554,7 @@ export function createDependenciesView({ announce }) {
       store.page = queryResult.page ?? 1;
       store.pageSize = queryResult.pageSize ?? DEPENDENCY_PAGE_SIZE;
       store.hasLoadedOnce = true;
+      store.loadedVersion = getDataVersion();
       store.isUpdating = false;
 
       if (store.total === 0) {
@@ -597,7 +595,7 @@ export function createDependenciesView({ announce }) {
 
     container.appendChild(rootEl);
 
-    if (!store.hasLoadedOnce) {
+    if (!store.hasLoadedOnce || store.loadedVersion !== getDataVersion()) {
       fetchDependencies();
     } else {
       syncToolbarControls();
@@ -605,6 +603,12 @@ export function createDependenciesView({ announce }) {
       announce(getAnnouncement());
     }
   }
+
+  subscribeDataVersion(() => {
+    if (store.hasLoadedOnce && rootEl?.isConnected) {
+      fetchDependencies();
+    }
+  });
 
   return {
     mount,

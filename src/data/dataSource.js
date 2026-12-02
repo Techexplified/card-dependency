@@ -19,6 +19,13 @@
  *   }
  * - getDependencyFilterOptions() -> Promise<{ lists: Array<{id, name}>, error?: string }>
  *
+ * Add Dependency flow contract:
+ * - searchCards({ query, limit, excludeId? }) -> Promise<Array<{ id, title, listName }> | { error: string }>
+ * - validateDependency({ primaryId, relatedId, relationType })
+ *   -> Promise<{ ok: true } | { ok: false, code: 'same_card'|'duplicate'|'cycle'|'not_connected', message: string }>
+ * - createDependency({ primaryId, relatedId, relationType, requestId })
+ *   -> Promise<{ ok: true, id: string } | { ok: false, code: string, message: string }> (stub rejects with typed Error on failure)
+ *
  * Blocked Cards view contract:
  * - queryBlockedCards({ search, waitingMin, listId, assigneeId, sortKey, sortDir })
  *   -> Promise<{ items, summary: { blocked, overdueBlockers, waiting7 }, now, error?: string }>
@@ -32,10 +39,12 @@
  * - getBlockedFilterOptions() -> Promise<{ lists: Array<{id, name}>, members: Array<{id, name}>, error?: string }>
  *
  * TODO: Scope is the current board only, so reads can use t.cards()/REST client-side; link storage will need our own database.
+ * TODO: searchCards will use t.cards() or REST client-side for the current board (cap 1000, handle truncation).
+ * TODO: createDependency and the link store need our own database (card storage caps at 4096 characters, do not use it for links).
+ * TODO: The backend must repeat validateDependency server-side and dedupe on requestId.
+ * TODO: Status of a newly created row is undefined and must be defined with the backend.
  * TODO: Trello has no "blocked since" field, so waitingDays needs link creation time from our own storage.
- * TODO: Trello caps cards-on-board calls at 1000, handle truncation.
  * TODO: Real blocker links need our own database; implement src/data/trelloSource.js with this same interface later.
- * TODO: Status derivation is undefined and must be defined with the backend.
  * TODO: Real pagination may move server-side.
  */
 
@@ -72,6 +81,30 @@ export async function getDependencyFilterOptions() {
     lists: [],
     error: NOT_CONNECTED_MESSAGE,
   };
+}
+
+export async function searchCards(params = {}) {
+  if (import.meta.env.VITE_ENABLE_STUBS === 'true') {
+    const stub = await import('./dependenciesStub.js');
+    return stub.searchCards(params);
+  }
+  return { error: NOT_CONNECTED_MESSAGE };
+}
+
+export async function validateDependency(params = {}) {
+  if (import.meta.env.VITE_ENABLE_STUBS === 'true') {
+    const stub = await import('./dependenciesStub.js');
+    return stub.validateDependency(params);
+  }
+  return { ok: false, code: 'not_connected', message: NOT_CONNECTED_MESSAGE };
+}
+
+export async function createDependency(params = {}) {
+  if (import.meta.env.VITE_ENABLE_STUBS === 'true') {
+    const stub = await import('./dependenciesStub.js');
+    return stub.createDependency(params);
+  }
+  return { ok: false, code: 'not_connected', message: NOT_CONNECTED_MESSAGE };
 }
 
 export async function queryBlockedCards(params = {}) {

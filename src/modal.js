@@ -12,6 +12,7 @@ import {
 } from './config/overview.js';
 import { loadBoardDependencies, openCard } from './data/dataSource.js';
 import { selectOverviewMetrics } from './selectors/overview.js';
+import { getDataVersion } from './state/dataVersion.js';
 import { createBlockedCardsView } from './ui/blockedCardsView.js';
 import { buildStatePanel } from './ui/controls.js';
 import { createDependenciesView } from './ui/dependenciesView.js';
@@ -42,6 +43,7 @@ const state = {
   status: 'loading', // 'loading' | 'ready' | 'empty' | 'error'
   scope: SCOPE_OPTIONS[0]?.id ?? 'this-board',
   metrics: null,
+  loadedVersion: getDataVersion(),
   errorMessage: '',
 };
 
@@ -117,6 +119,10 @@ function buildSidebar() {
     btn.addEventListener('click', () => {
       if (state.activeView === item.id) return;
       state.activeView = item.id;
+      if (item.id === 'overview' && state.loadedVersion !== getDataVersion()) {
+        loadOverviewData();
+        return;
+      }
       render();
     });
 
@@ -391,6 +397,7 @@ async function loadOverviewData() {
       state.errorMessage = rawData.error;
     } else {
       const metrics = selectOverviewMetrics(rawData, THRESHOLDS);
+      state.loadedVersion = getDataVersion();
 
       if (!metrics.hasDependencies) {
         state.metrics = metrics;

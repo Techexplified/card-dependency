@@ -123,27 +123,29 @@ export function openDialog({
   document.addEventListener('keydown', onKeyDown, true);
   activeDialogCleanup = close;
 
+  const api = {
+    bodyEl,
+    dialogEl: dialog,
+    headingEl: heading,
+    close,
+    setTitle(nextTitle) {
+      heading.textContent = nextTitle;
+    },
+    setHeaderTitleVisible(visible) {
+      heading.className = visible ? 'dialog-title' : 'dialog-title sr-only';
+      headerEl.className = visible
+        ? 'dialog-header'
+        : 'dialog-header dialog-header-compact';
+    },
+    setLabelledBy(id) {
+      dialog.setAttribute('aria-labelledby', id);
+    },
+  };
+
   if (renderBody) {
     document.body.appendChild(backdrop);
     backdrop.appendChild(dialog);
-    renderBody({
-      bodyEl,
-      dialogEl: dialog,
-      headingEl: heading,
-      close,
-      setTitle(nextTitle) {
-        heading.textContent = nextTitle;
-      },
-      setHeaderTitleVisible(visible) {
-        heading.className = visible ? 'dialog-title' : 'dialog-title sr-only';
-        headerEl.className = visible
-          ? 'dialog-header'
-          : 'dialog-header dialog-header-compact';
-      },
-      setLabelledBy(id) {
-        dialog.setAttribute('aria-labelledby', id);
-      },
-    });
+    renderBody(api);
   } else {
     const body = document.createElement('p');
     body.className = 'dialog-body';
@@ -167,5 +169,5 @@ export function openDialog({
     closeBtn.focus();
   }
 
-  return { close };
+  return api;
 }

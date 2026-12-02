@@ -337,34 +337,13 @@ export function openAddDependencyDialog({ primaryCardId } = {}) {
       nextBtn.textContent = ADD_DEPENDENCY_COPY.validatingLabel;
       cancelBtn.disabled = true;
 
+      let result;
       try {
-        const result = await validateDependency({
+        result = await validateDependency({
           primaryId: store.primaryCard.id,
           relatedId: store.relatedCard.id,
           relationType: store.relationType,
         });
-
-        if (isDisposed || store.step !== 1) return;
-
-        store.validating = false;
-        nextBtn.disabled = false;
-        nextBtn.removeAttribute('aria-disabled');
-        nextBtn.textContent = ADD_DEPENDENCY_COPY.nextLabel;
-        cancelBtn.disabled = false;
-
-        if (!result?.ok) {
-          const message = result?.message || ADD_DEPENDENCY_ERRORS.validateFailed;
-          store.error = message;
-          if (result?.code === 'same_card') {
-            store.fieldErrors.related = message;
-          }
-          syncStep1ErrorUI();
-          return;
-        }
-
-        store.step = 2;
-        store.error = '';
-        renderStep();
       } catch {
         if (isDisposed || store.step !== 1) return;
         store.validating = false;
@@ -374,7 +353,30 @@ export function openAddDependencyDialog({ primaryCardId } = {}) {
         cancelBtn.disabled = false;
         store.error = ADD_DEPENDENCY_ERRORS.validateFailed;
         syncStep1ErrorUI();
+        return;
       }
+
+      if (isDisposed || store.step !== 1) return;
+
+      store.validating = false;
+      nextBtn.disabled = false;
+      nextBtn.removeAttribute('aria-disabled');
+      nextBtn.textContent = ADD_DEPENDENCY_COPY.nextLabel;
+      cancelBtn.disabled = false;
+
+      if (!result?.ok) {
+        const message = result?.message || ADD_DEPENDENCY_ERRORS.validateFailed;
+        store.error = message;
+        if (result?.code === 'same_card') {
+          store.fieldErrors.related = message;
+        }
+        syncStep1ErrorUI();
+        return;
+      }
+
+      store.step = 2;
+      store.error = '';
+      renderStep();
     });
 
     actions.appendChild(cancelBtn);
@@ -517,28 +519,14 @@ export function openAddDependencyDialog({ primaryCardId } = {}) {
       alertEl.textContent = '';
       setSubmittingUI(true);
 
+      let result;
       try {
-        const result = await createDependency({
+        result = await createDependency({
           primaryId: store.primaryCard.id,
           relatedId: store.relatedCard.id,
           relationType: store.relationType,
           requestId: store.requestId,
         });
-
-        if (isDisposed || store.step !== 2) return;
-
-        if (!result?.ok) {
-          setSubmittingUI(false);
-          store.error = result?.message || ADD_DEPENDENCY_ERRORS.createFailed;
-          alertEl.hidden = false;
-          alertEl.textContent = store.error;
-          return;
-        }
-
-        store.submitting = false;
-        bumpDataVersion();
-        store.step = 3;
-        renderStep();
       } catch (err) {
         if (isDisposed || store.step !== 2) return;
         setSubmittingUI(false);
@@ -548,7 +536,23 @@ export function openAddDependencyDialog({ primaryCardId } = {}) {
             : ADD_DEPENDENCY_ERRORS.createFailed;
         alertEl.hidden = false;
         alertEl.textContent = store.error;
+        return;
       }
+
+      if (isDisposed || store.step !== 2) return;
+
+      if (!result?.ok) {
+        setSubmittingUI(false);
+        store.error = result?.message || ADD_DEPENDENCY_ERRORS.createFailed;
+        alertEl.hidden = false;
+        alertEl.textContent = store.error;
+        return;
+      }
+
+      store.submitting = false;
+      bumpDataVersion();
+      store.step = 3;
+      renderStep();
     });
 
     actions.appendChild(backBtn);

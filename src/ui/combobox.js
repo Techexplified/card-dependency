@@ -263,7 +263,7 @@ export function createCardCombobox({
     }
   }
 
-  input.addEventListener('focus', () => {
+  input.addEventListener('click', () => {
     if (!isOpen) {
       // Open with unfiltered list when input is empty or shows the already selected card
       const query = currentSelected && input.value === currentSelected.title ? '' : input.value;

@@ -384,12 +384,8 @@ export function openAddDependencyDialog({ primaryCardId } = {}) {
     contentSlot.appendChild(form);
     announceStep(ADD_DEPENDENCY_COPY.stepAnnouncements[1]);
 
-    if (focusTarget === 'heading') {
-      dialogApi.headingEl.tabIndex = -1;
-      dialogApi.headingEl.focus();
-    } else {
-      primaryCombobox.inputEl.focus();
-    }
+    dialogApi.headingEl.tabIndex = -1;
+    dialogApi.headingEl.focus();
   }
 
   function renderStep2() {

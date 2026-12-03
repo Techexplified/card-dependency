@@ -117,11 +117,11 @@ select {
 
 /* Sidebar */
 .sidebar {
-  width: 204px;
+  width: 180px;
   flex-shrink: 0;
   background: var(--bg-sidebar);
   border-right: 1px solid var(--border-subtle);
-  padding: 18px 12px;
+  padding: 16px 10px;
 }
 
 .nav-list {
@@ -137,13 +137,13 @@ select {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
+  gap: 10px;
+  padding: 9px 12px;
   border: 1px solid transparent;
   border-radius: 10px;
   background: transparent;
   color: var(--text-nav);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -182,7 +182,7 @@ select {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 22px 26px 24px;
+  padding: 20px 22px 22px;
   overflow-y: auto;
 }
 
@@ -744,7 +744,7 @@ select:focus-visible {
 .deps-table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  table-layout: auto;
 }
 
 .deps-table thead th {
@@ -777,43 +777,47 @@ select:focus-visible {
 }
 
 .col-select {
-  width: 36px;
+  width: 34px;
   text-align: center;
-  padding-left: 12px !important;
+  padding-left: 10px !important;
   padding-right: 4px !important;
 }
 
 .col-card {
-  width: 28%;
+  min-width: 150px;
 }
 
 .col-type {
-  width: 108px;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .col-arrow {
-  width: 28px;
+  width: 22px;
   text-align: center;
   padding-left: 2px !important;
   padding-right: 2px !important;
 }
 
 .col-related {
-  width: 24%;
+  min-width: 130px;
 }
 
 .col-status {
-  width: 122px;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .col-waitingFor {
-  width: 96px;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .col-action {
-  width: 36px;
+  width: 32px;
   text-align: right;
-  padding-right: 12px !important;
+  padding-left: 2px !important;
+  padding-right: 10px !important;
 }
 
 .table-checkbox {
@@ -904,15 +908,16 @@ select:focus-visible {
   line-height: 1.35;
   color: var(--text-primary);
   white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .card-cell-meta {
   font-size: 11.5px;
   color: var(--text-secondary);
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  word-break: normal;
   margin-top: 2px;
 }
 
@@ -950,8 +955,8 @@ select:focus-visible {
   line-height: 1.35;
   color: #e2e8f0;
   white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .status-pill {
@@ -1794,19 +1799,22 @@ select:focus-visible {
 }
 
 .blocked-table .col-card {
-  width: 36%;
+  min-width: 175px;
 }
 
 .col-blockedBy {
-  width: 112px;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .blocked-table .col-waitingFor {
-  width: 108px;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .col-due {
-  width: 146px;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .waiting-chip {

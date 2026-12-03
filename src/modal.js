@@ -10,7 +10,13 @@ import {
   STAT_TILES,
   THRESHOLDS,
 } from './config/overview.js';
-import { loadBoardDependencies, openCard } from './data/dataSource.js';
+import { getNowMs, SNAPSHOT_CACHE_TTL_MS } from './config/trelloData.js';
+import {
+  init as initDataSource,
+  invalidateCache,
+  loadBoardDependencies,
+  openCard,
+} from './data/dataSource.js';
 import { selectOverviewMetrics } from './selectors/overview.js';
 import { getDataVersion } from './state/dataVersion.js';
 import { createBlockedCardsView } from './ui/blockedCardsView.js';
@@ -36,7 +42,8 @@ function initTrelloIframe() {
   }
 }
 
-initTrelloIframe();
+const trelloClient = initTrelloIframe();
+initDataSource(trelloClient);
 
 const state = {
   activeView: 'overview',
@@ -44,6 +51,7 @@ const state = {
   scope: SCOPE_OPTIONS[0]?.id ?? 'this-board',
   metrics: null,
   loadedVersion: getDataVersion(),
+  loadedAtMs: 0,
   errorMessage: '',
 };
 
@@ -119,7 +127,12 @@ function buildSidebar() {
     btn.addEventListener('click', () => {
       if (state.activeView === item.id) return;
       state.activeView = item.id;
-      if (item.id === 'overview' && state.loadedVersion !== getDataVersion()) {
+      const cacheExpired =
+        state.loadedAtMs > 0 && getNowMs() - state.loadedAtMs >= SNAPSHOT_CACHE_TTL_MS;
+      if (
+        item.id === 'overview' &&
+        (state.loadedVersion !== getDataVersion() || cacheExpired)
+      ) {
         loadOverviewData();
         return;
       }
@@ -319,7 +332,10 @@ function buildOverviewContent() {
         title: OVERVIEW_COPY.errorTitle,
         description: state.errorMessage || OVERVIEW_COPY.errorFallback,
         actionLabel: OVERVIEW_COPY.retryLabel,
-        onAction: loadOverviewData,
+        onAction: () => {
+          invalidateCache();
+          loadOverviewData({ forceRefresh: true });
+        },
       })
     );
     return container;
@@ -384,13 +400,13 @@ function render() {
   appRoot.appendChild(body);
 }
 
-async function loadOverviewData() {
+async function loadOverviewData({ forceRefresh = false } = {}) {
   state.status = 'loading';
   state.errorMessage = '';
   render();
 
   try {
-    const rawData = await loadBoardDependencies();
+    const rawData = await loadBoardDependencies({ forceRefresh });
     if (rawData?.error) {
       state.metrics = null;
       state.status = 'error';
@@ -398,6 +414,7 @@ async function loadOverviewData() {
     } else {
       const metrics = selectOverviewMetrics(rawData, THRESHOLDS);
       state.loadedVersion = getDataVersion();
+      state.loadedAtMs = getNowMs();
 
       if (!metrics.hasDependencies) {
         state.metrics = metrics;

@@ -9,7 +9,13 @@ import {
 } from '../config/blocked.js';
 import { STAT_TILES } from '../config/overview.js';
 import {
+  getNowMs,
+  SNAPSHOT_CACHE_TTL_MS,
+  TRELLO_DATA_COPY,
+} from '../config/trelloData.js';
+import {
   getBlockedFilterOptions,
+  invalidateCache,
   openCard,
   queryBlockedCards,
 } from '../data/dataSource.js';
@@ -61,6 +67,8 @@ export function createBlockedCardsView({ announce }) {
     isUpdating: false,
     hasLoadedOnce: false,
     loadedVersion: getDataVersion(),
+    loadedAtMs: 0,
+    truncated: false,
     optionsLoaded: false,
     errorMessage: '',
     requestId: 0,
@@ -414,6 +422,13 @@ export function createBlockedCardsView({ announce }) {
     menuWrap.appendChild(actionBtn);
     bar.appendChild(menuWrap);
     footerSlotEl.appendChild(bar);
+
+    if (store.truncated) {
+      const notice = document.createElement('p');
+      notice.className = 'truncation-notice';
+      notice.textContent = TRELLO_DATA_COPY.truncationNotice;
+      footerSlotEl.appendChild(notice);
+    }
   }
 
   function renderBodyAndFooter() {
@@ -437,8 +452,10 @@ export function createBlockedCardsView({ announce }) {
           description: store.errorMessage || BLOCKED_COPY.errorFallback,
           actionLabel: BLOCKED_COPY.retryLabel,
           onAction: () => {
+            invalidateCache();
             store.hasLoadedOnce = false;
-            fetchBlockedCards();
+            store.optionsLoaded = false;
+            fetchBlockedCards({ forceRefresh: true });
           },
         })
       );
@@ -504,7 +521,7 @@ export function createBlockedCardsView({ announce }) {
     renderFooter();
   }
 
-  async function fetchBlockedCards() {
+  async function fetchBlockedCards({ forceRefresh = false } = {}) {
     const reqId = store.requestId + 1;
     store.requestId = reqId;
 
@@ -521,7 +538,7 @@ export function createBlockedCardsView({ announce }) {
     try {
       const optionsPromise = store.optionsLoaded
         ? Promise.resolve(null)
-        : getBlockedFilterOptions();
+        : getBlockedFilterOptions({ forceRefresh });
 
       const queryPromise = queryBlockedCards({
         search: store.search,
@@ -530,6 +547,7 @@ export function createBlockedCardsView({ announce }) {
         assigneeId: store.filters.assigneeId,
         sortKey: store.sort.key,
         sortDir: store.sort.dir,
+        forceRefresh,
       });
 
       const [optionsResult, queryResult] = await Promise.all([optionsPromise, queryPromise]);
@@ -571,8 +589,10 @@ export function createBlockedCardsView({ announce }) {
         waiting7: 0,
       };
       store.now = queryResult.now ?? null;
+      store.truncated = Boolean(queryResult.truncated);
       store.hasLoadedOnce = true;
       store.loadedVersion = getDataVersion();
+      store.loadedAtMs = getNowMs();
       store.isUpdating = false;
 
       if (store.summary.blocked === 0) {
@@ -629,7 +649,9 @@ export function createBlockedCardsView({ announce }) {
 
     container.appendChild(rootEl);
 
-    if (!store.hasLoadedOnce || store.loadedVersion !== getDataVersion()) {
+    const cacheExpired =
+      store.loadedAtMs > 0 && getNowMs() - store.loadedAtMs >= SNAPSHOT_CACHE_TTL_MS;
+    if (!store.hasLoadedOnce || store.loadedVersion !== getDataVersion() || cacheExpired) {
       fetchBlockedCards();
     } else {
       syncToolbarControls();

@@ -1875,6 +1875,12 @@ select:focus-visible {
   color: var(--text-secondary);
 }
 
+.truncation-notice {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
 .bulk-action-wrap {
   position: relative;
 }

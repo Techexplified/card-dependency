@@ -9,6 +9,7 @@ export function buildStatePanel({
   title,
   description,
   actionLabel,
+  actionVariant = 'secondary',
   onAction,
 }) {
   const panel = document.createElement('section');
@@ -33,7 +34,7 @@ export function buildStatePanel({
   if (actionLabel && onAction) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'retry-btn';
+    btn.className = actionVariant === 'primary' ? 'primary-action-btn' : 'retry-btn';
     btn.textContent = actionLabel;
     btn.addEventListener('click', onAction);
     panel.appendChild(btn);

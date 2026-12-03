@@ -8,7 +8,13 @@ import {
   SEARCH_DEBOUNCE_MS,
 } from '../config/dependencies.js';
 import {
+  getNowMs,
+  SNAPSHOT_CACHE_TTL_MS,
+  TRELLO_DATA_COPY,
+} from '../config/trelloData.js';
+import {
   getDependencyFilterOptions,
+  invalidateCache,
   openCard,
   queryDependencies,
 } from '../data/dataSource.js';
@@ -89,6 +95,8 @@ export function createDependenciesView({ announce }) {
     isUpdating: false,
     hasLoadedOnce: false,
     loadedVersion: getDataVersion(),
+    loadedAtMs: 0,
+    truncated: false,
     optionsLoaded: false,
     errorMessage: '',
     requestId: 0,
@@ -404,6 +412,16 @@ export function createDependenciesView({ announce }) {
     return footer;
   }
 
+  function appendFooterAndNotice() {
+    footerSlotEl.appendChild(buildFooter());
+    if (store.truncated) {
+      const notice = document.createElement('p');
+      notice.className = 'truncation-notice';
+      notice.textContent = TRELLO_DATA_COPY.truncationNotice;
+      footerSlotEl.appendChild(notice);
+    }
+  }
+
   function renderBodyAndFooter() {
     if (!bodySlotEl || !footerSlotEl) return;
 
@@ -425,8 +443,10 @@ export function createDependenciesView({ announce }) {
           description: store.errorMessage || DEPENDENCIES_COPY.errorFallback,
           actionLabel: DEPENDENCIES_COPY.retryLabel,
           onAction: () => {
+            invalidateCache();
             store.hasLoadedOnce = false;
-            fetchDependencies();
+            store.optionsLoaded = false;
+            fetchDependencies({ forceRefresh: true });
           },
         })
       );
@@ -439,9 +459,12 @@ export function createDependenciesView({ announce }) {
           icon: 'dependencies',
           title: DEPENDENCIES_COPY.emptyTitle,
           description: DEPENDENCIES_COPY.emptyDescription,
+          actionLabel: DEPENDENCIES_COPY.addButtonLabel,
+          actionVariant: 'primary',
+          onAction: () => openAddDependencyDialog(),
         })
       );
-      footerSlotEl.appendChild(buildFooter());
+      appendFooterAndNotice();
       return;
     }
 
@@ -465,7 +488,7 @@ export function createDependenciesView({ announce }) {
           },
         })
       );
-      footerSlotEl.appendChild(buildFooter());
+      appendFooterAndNotice();
       return;
     }
 
@@ -485,10 +508,10 @@ export function createDependenciesView({ announce }) {
         isUpdating: store.isUpdating,
       })
     );
-    footerSlotEl.appendChild(buildFooter());
+    appendFooterAndNotice();
   }
 
-  async function fetchDependencies() {
+  async function fetchDependencies({ forceRefresh = false } = {}) {
     const reqId = store.requestId + 1;
     store.requestId = reqId;
 
@@ -505,7 +528,7 @@ export function createDependenciesView({ announce }) {
     try {
       const optionsPromise = store.optionsLoaded
         ? Promise.resolve(null)
-        : getDependencyFilterOptions();
+        : getDependencyFilterOptions({ forceRefresh });
 
       const queryPromise = queryDependencies({
         search: store.search,
@@ -516,6 +539,7 @@ export function createDependenciesView({ announce }) {
         sortDir: store.sort.dir,
         page: store.page,
         pageSize: store.pageSize,
+        forceRefresh,
       });
 
       const [optionsResult, queryResult] = await Promise.all([optionsPromise, queryPromise]);
@@ -553,8 +577,10 @@ export function createDependenciesView({ announce }) {
       store.total = queryResult.total ?? 0;
       store.page = queryResult.page ?? 1;
       store.pageSize = queryResult.pageSize ?? DEPENDENCY_PAGE_SIZE;
+      store.truncated = Boolean(queryResult.truncated);
       store.hasLoadedOnce = true;
       store.loadedVersion = getDataVersion();
+      store.loadedAtMs = getNowMs();
       store.isUpdating = false;
 
       if (store.total === 0) {
@@ -595,7 +621,9 @@ export function createDependenciesView({ announce }) {
 
     container.appendChild(rootEl);
 
-    if (!store.hasLoadedOnce || store.loadedVersion !== getDataVersion()) {
+    const cacheExpired =
+      store.loadedAtMs > 0 && getNowMs() - store.loadedAtMs >= SNAPSHOT_CACHE_TTL_MS;
+    if (!store.hasLoadedOnce || store.loadedVersion !== getDataVersion() || cacheExpired) {
       fetchDependencies();
     } else {
       syncToolbarControls();

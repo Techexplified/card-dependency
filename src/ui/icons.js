@@ -157,6 +157,42 @@ export const ICONS = {
       <path d="m5 12 5 5L20 7"/>
     </svg>
   `,
+  list: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M8 6h13"/>
+      <path d="M8 12h13"/>
+      <path d="M8 18h13"/>
+      <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none"/>
+      <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none"/>
+      <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none"/>
+    </svg>
+  `,
+  expand: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9V4h5"/>
+      <path d="M15 4h5v5"/>
+      <path d="M20 15v5h-5"/>
+      <path d="M9 20H4v-5"/>
+    </svg>
+  `,
+  arrowLeft: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19 12H5"/>
+      <path d="m12 19-7-7 7-7"/>
+    </svg>
+  `,
+  externalLink: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M15 3h6v6"/>
+      <path d="M10 14 21 3"/>
+      <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+    </svg>
+  `,
+  minus: `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M5 12h14"/>
+    </svg>
+  `,
 };
 
 /**

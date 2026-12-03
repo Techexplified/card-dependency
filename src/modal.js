@@ -18,10 +18,17 @@ import {
   openCard,
 } from './data/dataSource.js';
 import { selectOverviewMetrics } from './selectors/overview.js';
+import {
+  getAppState,
+  openDependencyMap,
+  setActiveView,
+  subscribeAppStore,
+} from './state/appStore.js';
 import { getDataVersion } from './state/dataVersion.js';
 import { createBlockedCardsView } from './ui/blockedCardsView.js';
 import { buildStatePanel } from './ui/controls.js';
 import { createDependenciesView } from './ui/dependenciesView.js';
+import { createDependencyMapView } from './ui/dependencyMapView.js';
 import { createIconSpan } from './ui/icons.js';
 import { applyToneVars, buildStatTilesGrid } from './ui/statTiles.js';
 import { formatShortDate, pluralize } from './utils/formatters.js';
@@ -66,6 +73,9 @@ function announce(text) {
 
 const dependenciesView = createDependenciesView({ announce });
 const blockedCardsView = createBlockedCardsView({ announce });
+const dependencyMapView = createDependencyMapView({ announce });
+
+export { openDependencyMap };
 
 function getAnnouncementText() {
   if (state.activeView === 'dependencies') {
@@ -73,6 +83,9 @@ function getAnnouncementText() {
   }
   if (state.activeView === 'blocked-cards') {
     return blockedCardsView.getAnnouncement();
+  }
+  if (state.activeView === 'dependency-map') {
+    return dependencyMapView.getAnnouncement();
   }
   if (state.activeView !== 'overview') {
     const activeNav = NAV_ITEMS.find((item) => item.id === state.activeView);
@@ -127,6 +140,7 @@ function buildSidebar() {
     btn.addEventListener('click', () => {
       if (state.activeView === item.id) return;
       state.activeView = item.id;
+      setActiveView(item.id);
       const cacheExpired =
         state.loadedAtMs > 0 && getNowMs() - state.loadedAtMs >= SNAPSHOT_CACHE_TTL_MS;
       if (
@@ -272,6 +286,7 @@ function buildReadyOverview() {
   viewAllBtn.textContent = `${OVERVIEW_COPY.viewAllLabel} →`;
   viewAllBtn.addEventListener('click', () => {
     state.activeView = 'dependencies';
+    setActiveView('dependencies');
     render();
   });
 
@@ -376,7 +391,9 @@ function render() {
 
   const main = document.createElement('main');
   const isFixedLayout =
-    state.activeView === 'dependencies' || state.activeView === 'blocked-cards';
+    state.activeView === 'dependencies' ||
+    state.activeView === 'blocked-cards' ||
+    state.activeView === 'dependency-map';
   main.className = isFixedLayout ? 'main-content main-content-fixed' : 'main-content';
 
   liveRegionEl = document.createElement('div');
@@ -391,6 +408,8 @@ function render() {
     dependenciesView.mount(main);
   } else if (state.activeView === 'blocked-cards') {
     blockedCardsView.mount(main);
+  } else if (state.activeView === 'dependency-map') {
+    dependencyMapView.mount(main);
   } else {
     const activeNav = NAV_ITEMS.find((item) => item.id === state.activeView) ?? NAV_ITEMS[0];
     main.appendChild(buildPlaceholderView(activeNav));
@@ -432,6 +451,18 @@ async function loadOverviewData({ forceRefresh = false } = {}) {
   }
 
   render();
+}
+
+subscribeAppStore((nextAppState) => {
+  if (nextAppState.activeView !== state.activeView) {
+    state.activeView = nextAppState.activeView;
+    render();
+  }
+});
+
+// Ensure initial appStore mirrors state.activeView.
+if (getAppState().activeView !== state.activeView) {
+  setActiveView(state.activeView);
 }
 
 loadOverviewData();

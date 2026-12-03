@@ -11,7 +11,11 @@ import { createIconSpan } from './icons.js';
  */
 export function createCardCombobox({
   id,
-  labelId,
+  labelId = null,
+  ariaLabel = null,
+  ariaRequired = true,
+  clearOnInput = true,
+  wrapperClassName = '',
   placeholder = '',
   selectedCard = null,
   excludeId = null,
@@ -36,7 +40,7 @@ export function createCardCombobox({
   let debounceTimer = null;
 
   const wrapper = document.createElement('div');
-  wrapper.className = 'combobox';
+  wrapper.className = wrapperClassName ? `combobox ${wrapperClassName}` : 'combobox';
 
   const control = document.createElement('div');
   control.className = 'combobox-control';
@@ -53,8 +57,14 @@ export function createCardCombobox({
   input.setAttribute('aria-autocomplete', 'list');
   input.setAttribute('aria-expanded', 'false');
   input.setAttribute('aria-controls', listboxId);
-  input.setAttribute('aria-labelledby', labelId);
-  input.setAttribute('aria-required', 'true');
+  if (labelId) {
+    input.setAttribute('aria-labelledby', labelId);
+  } else if (ariaLabel) {
+    input.setAttribute('aria-label', ariaLabel);
+  }
+  if (ariaRequired) {
+    input.setAttribute('aria-required', 'true');
+  }
   input.setAttribute('aria-invalid', 'false');
   if (currentSelected) {
     input.value = currentSelected.title;
@@ -75,7 +85,11 @@ export function createCardCombobox({
   listbox.id = listboxId;
   listbox.className = 'combobox-listbox';
   listbox.setAttribute('role', 'listbox');
-  listbox.setAttribute('aria-labelledby', labelId);
+  if (labelId) {
+    listbox.setAttribute('aria-labelledby', labelId);
+  } else if (ariaLabel) {
+    listbox.setAttribute('aria-label', ariaLabel);
+  }
   listbox.hidden = true;
   wrapper.appendChild(listbox);
 
@@ -272,7 +286,7 @@ export function createCardCombobox({
   });
 
   input.addEventListener('input', () => {
-    if (currentSelected && input.value !== currentSelected.title) {
+    if (clearOnInput && currentSelected && input.value !== currentSelected.title) {
       currentSelected = null;
       if (onSelect) {
         onSelect(null);

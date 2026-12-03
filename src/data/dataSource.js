@@ -40,6 +40,10 @@ export async function queryDependencies(params = {}) {
 
 export async function getDependencyFilterOptions(params = {}) {
   if (import.meta.env.VITE_ENABLE_STUBS === 'true' && isStubSourceSelected()) {
+    if (params.context === 'map') {
+      const mapStub = await import('./mapStub.js');
+      return mapStub.getDependencyFilterOptions();
+    }
     const stub = await import('./dependenciesStub.js');
     return stub.getDependencyFilterOptions();
   }
@@ -48,6 +52,10 @@ export async function getDependencyFilterOptions(params = {}) {
 
 export async function searchCards(params = {}) {
   if (import.meta.env.VITE_ENABLE_STUBS === 'true' && isStubSourceSelected()) {
+    if (params.context === 'map') {
+      const mapStub = await import('./mapStub.js');
+      return mapStub.searchCards(params);
+    }
     const stub = await import('./dependenciesStub.js');
     return stub.searchCards(params);
   }
@@ -92,6 +100,30 @@ export async function getBlockedFilterOptions(params = {}) {
     return stub.getBlockedFilterOptions();
   }
   return trelloSource.getBlockedFilterOptions(params);
+}
+
+/**
+ * Returns the 1-hop Dependency Map neighborhood ({ selected, blockers, dependents })
+ * for `cardId`, built from the current board snapshot and a fresh link-store read.
+ */
+export async function getCardNeighborhood(cardId, params = {}) {
+  if (import.meta.env.VITE_ENABLE_STUBS === 'true' && isStubSourceSelected()) {
+    const stub = await import('./mapStub.js');
+    return stub.getCardNeighborhood(cardId, params);
+  }
+  return trelloSource.getCardNeighborhood(cardId, params);
+}
+
+/**
+ * Returns the default center card id for Dependency Map (card blocking the most
+ * unresolved links, ties broken by oldest waiting), or null when there are no links.
+ */
+export async function getDefaultMapCardId(params = {}) {
+  if (import.meta.env.VITE_ENABLE_STUBS === 'true' && isStubSourceSelected()) {
+    const stub = await import('./mapStub.js');
+    return stub.getDefaultMapCardId(params);
+  }
+  return trelloSource.getDefaultMapCardId(params);
 }
 
 export function openCard(cardId) {

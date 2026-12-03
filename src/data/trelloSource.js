@@ -13,10 +13,12 @@ import {
   buildBlockedCardRows,
   buildDependencyRows,
   buildOverviewRawModel,
+  partitionLinksBySnapshot,
 } from '../selectors/boardBuilders.js';
 import { filterBlockedCards, sortBlockedCards } from '../selectors/blocked.js';
 import { queryDependenciesSelector } from '../selectors/dependencies.js';
 import { toLink, validateDependencyLink } from '../selectors/dependencyLinks.js';
+import { buildNeighborhood, selectDefaultMapCardId } from '../selectors/map.js';
 import { bumpDataVersion, subscribeDataVersion } from '../state/dataVersion.js';
 import { addLink, getUsage as getLinkStoreUsage, initLinkStore, listLinks } from './linkStore.js';
 
@@ -365,4 +367,52 @@ export function openCard(cardId) {
   } catch {
     // Silent UI-safe no-op if Trello showCard is unavailable or rejects.
   }
+}
+
+/**
+ * Returns the 1-hop Dependency Map neighborhood ({ selected, blockers, dependents })
+ * for `cardId` using the cached board snapshot and a fresh link-store read.
+ */
+export async function getCardNeighborhood(cardId, { forceRefresh = false } = {}) {
+  try {
+    const [snapshot, links] = await Promise.all([
+      loadSnapshot({ forceRefresh }),
+      listLinks(),
+    ]);
+    const { validLinks } = partitionLinksBySnapshot(snapshot, links);
+    const neighborhood = buildNeighborhood(
+      cardId,
+      snapshot,
+      validLinks,
+      getNowMs(),
+      BOARD_BUILDER_CONFIG
+    );
+    return {
+      ...neighborhood,
+      hasAnyLinks: validLinks.length > 0,
+      truncated: snapshot.truncated,
+    };
+  } catch (err) {
+    return {
+      selected: null,
+      blockers: [],
+      dependents: [],
+      hasAnyLinks: false,
+      truncated: false,
+      error: getErrorMessage(err, TRELLO_DATA_COPY.snapshotLoadError),
+      code: err?.code ?? 'load_failed',
+    };
+  }
+}
+
+/**
+ * Returns the id of the card that currently blocks the most unresolved links
+ * (ties broken by oldest waiting), or null when the board has no valid links.
+ */
+export async function getDefaultMapCardId({ forceRefresh = false } = {}) {
+  const [snapshot, links] = await Promise.all([
+    loadSnapshot({ forceRefresh }),
+    listLinks(),
+  ]);
+  return selectDefaultMapCardId(snapshot, links, getNowMs(), BOARD_BUILDER_CONFIG);
 }

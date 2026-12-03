@@ -7,11 +7,14 @@ export const TRELLO_CONFIG = {
   appAuthor: 'Card Dependencies Team',
 };
 
+export const MODAL_FULLSCREEN = true;
+export const MODAL_COMPACT_BREAKPOINT = 900;
+
 export const BOARD_BUTTON_CONFIG = {
   label: 'Dependencies',
   modalUrl: './modal.html',
   modalHeight: 600,
-  modalFullscreen: false,
+  modalFullscreen: MODAL_FULLSCREEN,
   icon: {
     dark: './icon-light.svg',
     light: './icon-dark.svg',

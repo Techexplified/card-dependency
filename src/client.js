@@ -1,4 +1,8 @@
-import { BOARD_BUTTON_CONFIG, TRELLO_CONFIG } from './config/app.js';
+import {
+  BOARD_BUTTON_CONFIG,
+  MODAL_FULLSCREEN,
+  TRELLO_CONFIG,
+} from './config/app.js';
 
 function initConnector() {
   if (typeof window === 'undefined' || !window.TrelloPowerUp) {
@@ -15,8 +19,8 @@ function initConnector() {
             callback: function (t) {
               return t.modal({
                 url: BOARD_BUTTON_CONFIG.modalUrl,
+                fullscreen: MODAL_FULLSCREEN,
                 height: BOARD_BUTTON_CONFIG.modalHeight,
-                fullscreen: BOARD_BUTTON_CONFIG.modalFullscreen,
               });
             },
           },

@@ -1,6 +1,7 @@
 import './styles/modal.css';
 import {
   HEADER_CONFIG,
+  MODAL_COMPACT_BREAKPOINT,
   OVERVIEW_COPY,
   SCOPE_OPTIONS,
   TRELLO_CONFIG,
@@ -31,7 +32,7 @@ import { createDependenciesView } from './ui/dependenciesView.js';
 import { createDependencyMapView } from './ui/dependencyMapView.js';
 import { createIconSpan } from './ui/icons.js';
 import { applyToneVars, buildStatTilesGrid } from './ui/statTiles.js';
-import { formatShortDate, pluralize } from './utils/formatters.js';
+import { formatDays, formatShortDate, pluralize } from './utils/formatters.js';
 
 function initTrelloIframe() {
   if (typeof window === 'undefined' || !window.TrelloPowerUp?.iframe) {
@@ -127,6 +128,8 @@ function buildSidebar() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'nav-button';
+    btn.setAttribute('aria-label', item.label);
+    btn.setAttribute('title', item.label);
     if (state.activeView === item.id) {
       btn.setAttribute('aria-current', 'page');
     }
@@ -134,6 +137,7 @@ function buildSidebar() {
     btn.appendChild(createIconSpan(item.icon, 'nav-icon'));
 
     const label = document.createElement('span');
+    label.className = 'nav-label';
     label.textContent = item.label;
     btn.appendChild(label);
 
@@ -147,7 +151,31 @@ function buildSidebar() {
         item.id === 'overview' &&
         (state.loadedVersion !== getDataVersion() || cacheExpired)
       ) {
-        loadOverviewData();
+        function syncAppSizeMode(width) {
+  if (!appRoot) return;
+  const measuredWidth =
+    width || appRoot.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 0);
+  if (!measuredWidth) return;
+  const nextSize = measuredWidth < MODAL_COMPACT_BREAKPOINT ? 'compact' : 'regular';
+  if (appRoot.getAttribute('data-size') !== nextSize) {
+    appRoot.setAttribute('data-size', nextSize);
+  }
+}
+
+if (appRoot) {
+  syncAppSizeMode();
+  if (typeof ResizeObserver !== 'undefined') {
+    const rootObserver = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect?.width;
+      syncAppSizeMode(width);
+    });
+    rootObserver.observe(appRoot);
+  } else if (typeof window !== 'undefined') {
+    window.addEventListener('resize', () => syncAppSizeMode());
+  }
+}
+
+loadOverviewData();
         return;
       }
       render();
@@ -248,7 +276,7 @@ function buildAttentionMeta(item) {
     overdueSpan.textContent = OVERVIEW_COPY.overdueBadge;
     meta.appendChild(overdueSpan);
   } else {
-    const waitingText = `${OVERVIEW_COPY.waitingPrefix} ${pluralize(item.waitingDays, 'day')}`;
+    const waitingText = `${OVERVIEW_COPY.waitingPrefix} ${formatDays(item.waitingDays)}`;
     meta.appendChild(document.createTextNode(`${blockingText}  •  ${waitingText}`));
   }
 
@@ -463,6 +491,30 @@ subscribeAppStore((nextAppState) => {
 // Ensure initial appStore mirrors state.activeView.
 if (getAppState().activeView !== state.activeView) {
   setActiveView(state.activeView);
+}
+
+function syncAppSizeMode(width) {
+  if (!appRoot) return;
+  const measuredWidth =
+    width || appRoot.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 0);
+  if (!measuredWidth) return;
+  const nextSize = measuredWidth < MODAL_COMPACT_BREAKPOINT ? 'compact' : 'regular';
+  if (appRoot.getAttribute('data-size') !== nextSize) {
+    appRoot.setAttribute('data-size', nextSize);
+  }
+}
+
+if (appRoot) {
+  syncAppSizeMode();
+  if (typeof ResizeObserver !== 'undefined') {
+    const rootObserver = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect?.width;
+      syncAppSizeMode(width);
+    });
+    rootObserver.observe(appRoot);
+  } else if (typeof window !== 'undefined') {
+    window.addEventListener('resize', () => syncAppSizeMode());
+  }
 }
 
 loadOverviewData();

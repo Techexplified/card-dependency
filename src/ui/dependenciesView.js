@@ -21,7 +21,7 @@ import {
   openCard,
   queryDependencies,
 } from '../data/dataSource.js';
-import { pluralize } from '../utils/formatters.js';
+import { formatDays } from '../utils/formatters.js';
 import { getDataVersion, subscribeDataVersion } from '../state/dataVersion.js';
 import { openAddDependencyDialog } from './addDependencyDialog.js';
 import {
@@ -252,10 +252,14 @@ export function createDependenciesView({ announce }) {
       const cardTitle = document.createElement('div');
       cardTitle.className = 'card-cell-title';
       cardTitle.textContent = row.card.title;
+      cardTitle.setAttribute('title', row.card.title);
 
       const cardMeta = document.createElement('div');
       cardMeta.className = 'card-cell-meta';
       cardMeta.textContent = row.card.listName;
+      if (row.card.listName) {
+        cardMeta.setAttribute('title', row.card.listName);
+      }
 
       cardText.appendChild(cardTitle);
       cardText.appendChild(cardMeta);
@@ -289,6 +293,7 @@ export function createDependenciesView({ announce }) {
       const relatedTitle = document.createElement('div');
       relatedTitle.className = 'related-card-title';
       relatedTitle.textContent = row.related.title;
+      relatedTitle.setAttribute('title', row.related.title);
       td.appendChild(relatedTitle);
       return;
     }
@@ -316,7 +321,9 @@ export function createDependenciesView({ announce }) {
       waitingSpan.className =
         row.waitingDays == null ? 'waiting-text waiting-muted' : 'waiting-text';
       waitingSpan.textContent =
-        row.waitingDays == null ? '–' : pluralize(row.waitingDays, 'day');
+        row.waitingDays == null
+          ? '–'
+          : formatDays(row.waitingDays, { capitalize: true });
       td.appendChild(waitingSpan);
       return;
     }

@@ -28,7 +28,7 @@ import {
   subscribeAppStore,
 } from '../state/appStore.js';
 import { getDataVersion, subscribeDataVersion } from '../state/dataVersion.js';
-import { pluralize } from '../utils/formatters.js';
+import { formatDays, pluralize } from '../utils/formatters.js';
 import { openAddDependencyDialog } from './addDependencyDialog.js';
 import { createCardCombobox } from './combobox.js';
 import {
@@ -83,12 +83,12 @@ function formatBlockerBadgeText(item) {
   if (item.status === 'overdue') {
     return MAP_COPY.badges.overdueTemplate.replace(
       '{days}',
-      pluralize(item.overdueDays ?? 0, 'day')
+      formatDays(item.overdueDays ?? 0)
     );
   }
   return MAP_COPY.badges.waitingTemplate.replace(
     '{days}',
-    pluralize(item.waitingDays ?? 0, 'day')
+    formatDays(item.waitingDays ?? 0)
   );
 }
 
@@ -161,14 +161,14 @@ export function createDependencyMapView({ announce }) {
   let cardCombobox = null;
   let filterSelectEls = new Map();
   let mapControlsEl = null;
-  let zoomOutBtnEl = null;
-  let zoomInBtnEl = null;
-  let zoomLabelEl = null;
+  let toolbarZoomControls = null;
+  let floatingZoomControls = null;
   let bodySlotEl = null;
   let canvasViewportEl = null;
   let stageEl = null;
   let resizeObserver = null;
   let lastLayoutBounds = null;
+  let lastSelectedPos = null;
   let lastCanvasSize = { width: 0, height: 0 };
   let isPanning = false;
   let activePointerId = null;
@@ -225,18 +225,18 @@ export function createDependencyMapView({ announce }) {
     return searchCards({ ...params, context: 'map' });
   }
 
+  function syncZoomControlGroup(controls) {
+    if (!controls) return;
+    controls.zoomLabelEl.textContent = `${Math.round(store.panZoom.scale * 100)}%`;
+    controls.zoomOutBtnEl.disabled =
+      store.panZoom.scale <= MAP_ZOOM_CONFIG.min + 0.001;
+    controls.zoomInBtnEl.disabled =
+      store.panZoom.scale >= MAP_ZOOM_CONFIG.max - 0.001;
+  }
+
   function updateStageTransform({ animate = false } = {}) {
-    if (zoomLabelEl) {
-      zoomLabelEl.textContent = `${Math.round(store.panZoom.scale * 100)}%`;
-    }
-    if (zoomOutBtnEl) {
-      const atMin = store.panZoom.scale <= MAP_ZOOM_CONFIG.min + 0.001;
-      zoomOutBtnEl.disabled = atMin;
-    }
-    if (zoomInBtnEl) {
-      const atMax = store.panZoom.scale >= MAP_ZOOM_CONFIG.max - 0.001;
-      zoomInBtnEl.disabled = atMax;
-    }
+    syncZoomControlGroup(toolbarZoomControls);
+    syncZoomControlGroup(floatingZoomControls);
     if (!stageEl) return;
 
     if (animTimer) {
@@ -271,16 +271,28 @@ export function createDependencyMapView({ announce }) {
     const rawScale = Math.min(scaleX, scaleY, MAP_LAYOUT_CONFIG.maxAutoFitScale);
     const scale = clamp(
       rawScale,
-      MAP_ZOOM_CONFIG.min,
+      MAP_ZOOM_CONFIG.fitMinScale,
       MAP_LAYOUT_CONFIG.maxAutoFitScale
     );
 
-    const x =
-      (rect.width - lastLayoutBounds.width * scale) / 2 -
-      lastLayoutBounds.minX * scale;
-    const y =
-      (rect.height - lastLayoutBounds.height * scale) / 2 -
-      lastLayoutBounds.minY * scale;
+    const contentW = lastLayoutBounds.width * scale;
+    const contentH = lastLayoutBounds.height * scale;
+
+    let x;
+    if (contentW <= rect.width || !lastSelectedPos) {
+      x = (rect.width - contentW) / 2 - lastLayoutBounds.minX * scale;
+    } else {
+      const selectedCenterX = lastSelectedPos.x + lastSelectedPos.width / 2;
+      x = rect.width / 2 - selectedCenterX * scale;
+    }
+
+    let y;
+    if (contentH <= rect.height || !lastSelectedPos) {
+      y = (rect.height - contentH) / 2 - lastLayoutBounds.minY * scale;
+    } else {
+      const selectedCenterY = lastSelectedPos.y + lastSelectedPos.height / 2;
+      y = rect.height / 2 - selectedCenterY * scale;
+    }
 
     store.panZoom = { x, y, scale };
     updateStageTransform({ animate });
@@ -418,6 +430,75 @@ export function createDependencyMapView({ announce }) {
     return header;
   }
 
+  function handleFitClick() {
+    fitToScreen({ animate: true });
+  }
+
+  function handleZoomOutClick() {
+    zoomByStep(-MAP_ZOOM_CONFIG.step, { animate: true });
+  }
+
+  function handleZoomInClick() {
+    zoomByStep(MAP_ZOOM_CONFIG.step, { animate: true });
+  }
+
+  function buildFitAndZoomControls({ iconOnlyFit = false, className = '' } = {}) {
+    const container = document.createElement('div');
+    container.className = className;
+
+    const fitBtn = document.createElement('button');
+    fitBtn.type = 'button';
+    fitBtn.className = iconOnlyFit ? 'map-icon-btn map-fit-icon-btn' : 'map-fit-btn';
+    fitBtn.setAttribute('aria-label', MAP_COPY.fitLabel);
+    if (iconOnlyFit) {
+      fitBtn.setAttribute('title', MAP_COPY.fitLabel);
+    }
+    fitBtn.appendChild(createIconSpan('expand', 'map-tool-icon'));
+    if (!iconOnlyFit) {
+      const fitLabel = document.createElement('span');
+      fitLabel.textContent = MAP_COPY.fitLabel;
+      fitBtn.appendChild(fitLabel);
+    }
+    fitBtn.addEventListener('click', handleFitClick);
+    container.appendChild(fitBtn);
+
+    const zoomGroup = document.createElement('div');
+    zoomGroup.className = 'map-zoom-group';
+
+    const zoomOutBtnEl = document.createElement('button');
+    zoomOutBtnEl.type = 'button';
+    zoomOutBtnEl.className = 'map-zoom-btn';
+    zoomOutBtnEl.setAttribute('aria-label', MAP_COPY.zoomOutLabel);
+    zoomOutBtnEl.appendChild(createIconSpan('minus', 'map-zoom-icon'));
+    zoomOutBtnEl.addEventListener('click', handleZoomOutClick);
+
+    const zoomLabelEl = document.createElement('span');
+    zoomLabelEl.className = 'map-zoom-value';
+    zoomLabelEl.textContent = `${Math.round(store.panZoom.scale * 100)}%`;
+
+    const zoomInBtnEl = document.createElement('button');
+    zoomInBtnEl.type = 'button';
+    zoomInBtnEl.className = 'map-zoom-btn';
+    zoomInBtnEl.setAttribute('aria-label', MAP_COPY.zoomInLabel);
+    zoomInBtnEl.appendChild(createIconSpan('plus', 'map-zoom-icon'));
+    zoomInBtnEl.addEventListener('click', handleZoomInClick);
+
+    zoomGroup.appendChild(zoomOutBtnEl);
+    zoomGroup.appendChild(zoomLabelEl);
+    zoomGroup.appendChild(zoomInBtnEl);
+    container.appendChild(zoomGroup);
+
+    const controlRefs = {
+      container,
+      fitBtn,
+      zoomOutBtnEl,
+      zoomLabelEl,
+      zoomInBtnEl,
+    };
+    syncZoomControlGroup(controlRefs);
+    return controlRefs;
+  }
+
   function buildToolbar() {
     const toolbar = document.createElement('div');
     toolbar.className = 'map-toolbar';
@@ -471,51 +552,12 @@ export function createDependencyMapView({ announce }) {
 
     toolbar.appendChild(leftGroup);
 
-    mapControlsEl = document.createElement('div');
-    mapControlsEl.className = 'map-toolbar-right';
+    toolbarZoomControls = buildFitAndZoomControls({
+      iconOnlyFit: false,
+      className: 'map-toolbar-right',
+    });
+    mapControlsEl = toolbarZoomControls.container;
     mapControlsEl.hidden = store.viewMode !== 'map';
-
-    const fitBtn = document.createElement('button');
-    fitBtn.type = 'button';
-    fitBtn.className = 'map-fit-btn';
-    fitBtn.appendChild(createIconSpan('expand', 'map-tool-icon'));
-    const fitLabel = document.createElement('span');
-    fitLabel.textContent = MAP_COPY.fitLabel;
-    fitBtn.appendChild(fitLabel);
-    fitBtn.addEventListener('click', () => {
-      fitToScreen({ animate: true });
-    });
-    mapControlsEl.appendChild(fitBtn);
-
-    const zoomGroup = document.createElement('div');
-    zoomGroup.className = 'map-zoom-group';
-
-    zoomOutBtnEl = document.createElement('button');
-    zoomOutBtnEl.type = 'button';
-    zoomOutBtnEl.className = 'map-zoom-btn';
-    zoomOutBtnEl.setAttribute('aria-label', MAP_COPY.zoomOutLabel);
-    zoomOutBtnEl.appendChild(createIconSpan('minus', 'map-zoom-icon'));
-    zoomOutBtnEl.addEventListener('click', () => {
-      zoomByStep(-MAP_ZOOM_CONFIG.step, { animate: true });
-    });
-
-    zoomLabelEl = document.createElement('span');
-    zoomLabelEl.className = 'map-zoom-value';
-    zoomLabelEl.textContent = `${Math.round(store.panZoom.scale * 100)}%`;
-
-    zoomInBtnEl = document.createElement('button');
-    zoomInBtnEl.type = 'button';
-    zoomInBtnEl.className = 'map-zoom-btn';
-    zoomInBtnEl.setAttribute('aria-label', MAP_COPY.zoomInLabel);
-    zoomInBtnEl.appendChild(createIconSpan('plus', 'map-zoom-icon'));
-    zoomInBtnEl.addEventListener('click', () => {
-      zoomByStep(MAP_ZOOM_CONFIG.step, { animate: true });
-    });
-
-    zoomGroup.appendChild(zoomOutBtnEl);
-    zoomGroup.appendChild(zoomLabelEl);
-    zoomGroup.appendChild(zoomInBtnEl);
-    mapControlsEl.appendChild(zoomGroup);
 
     toolbar.appendChild(mapControlsEl);
     syncToolbarControls();
@@ -585,9 +627,9 @@ export function createDependencyMapView({ announce }) {
     } else if (role === 'blocker') {
       const statusDetail =
         item.status === 'overdue'
-          ? `overdue by ${pluralize(item.overdueDays ?? 0, 'day')}`
+          ? `overdue (${formatDays(item.overdueDays ?? 0)})`
           : item.status === 'waiting'
-            ? `waiting ${pluralize(item.waitingDays ?? 0, 'day')}`
+            ? `waiting (${formatDays(item.waitingDays ?? 0)})`
             : 'resolved';
       ariaDesc = `${card.title}, blocks ${selectedTitle}, ${statusDetail}${cycleMention}. Press Enter to center the map on this card.`;
     } else {
@@ -1024,6 +1066,7 @@ export function createDependencyMapView({ announce }) {
       gapY: MAP_LAYOUT_CONFIG.gapY,
     });
     lastLayoutBounds = layout.bounds;
+    lastSelectedPos = layout.selected;
 
     const blockerIdSet = new Set(blockers.map((b) => b.card.id));
     const dependentIdSet = new Set(dependents.map((d) => d.card.id));
@@ -1186,6 +1229,15 @@ export function createDependencyMapView({ announce }) {
       notice.textContent = TRELLO_DATA_COPY.truncationNotice;
       canvasWrap.appendChild(notice);
     }
+
+    floatingZoomControls = buildFitAndZoomControls({
+      iconOnlyFit: true,
+      className: 'map-canvas-floating-controls',
+    });
+    floatingZoomControls.container.addEventListener('pointerdown', (event) => {
+      event.stopPropagation();
+    });
+    canvasWrap.appendChild(floatingZoomControls.container);
 
     attachCanvasInteractions(canvasWrap);
     observeCanvasResize(canvasWrap);
@@ -1401,6 +1453,7 @@ export function createDependencyMapView({ announce }) {
     }
     canvasViewportEl = null;
     stageEl = null;
+    floatingZoomControls = null;
     bodySlotEl.replaceChildren();
 
     if (store.status === 'loading' && !store.hasLoadedOnce) {

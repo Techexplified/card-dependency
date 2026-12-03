@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { buildNeighborhood, selectDefaultMapCardId } from '../src/selectors/map.js';
 import { computeLayout } from '../src/selectors/mapLayout.js';
+import { formatDays } from '../src/utils/formatters.js';
 
 const NOW = '2026-11-30T12:00:00.000Z';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -173,6 +174,28 @@ const daysBeforeNow = (d) => new Date(Date.parse(NOW) - d * DAY_MS).toISOString(
   // If c1 gets a 3rd unresolved link, c1 wins outright
   links.push({ blockerId: 'c1', blockedId: 't3', createdAt: daysBeforeNow(1) });
   assert.equal(selectDefaultMapCardId(snapshot, links, NOW), 'c1');
+}
+
+// 5. formatDays helper
+assert.equal(formatDays(0), 'today');
+assert.equal(formatDays(0, { capitalize: true }), 'Today');
+assert.equal(formatDays(1), '1 day');
+assert.equal(formatDays(1, { capitalize: true }), '1 day');
+assert.equal(formatDays(9), '9 days');
+assert.equal(formatDays(9, { capitalize: true }), '9 days');
+
+// 6. 4 blockers + 0 dependents bounds exclude empty dependent column
+{
+  const layout4x0 = computeLayout({
+    blockerCount: 4,
+    dependentCount: 0,
+    nodeW: 200,
+    nodeH: 56,
+    gapX: 68,
+    gapY: 12,
+  });
+  assert.equal(layout4x0.bounds.width, 200 + 68 + 200);
+  assert.equal(layout4x0.bounds.height, 4 * 56 + 3 * 12);
 }
 
 process.stdout.write('MAP_SELECTORS_AND_LAYOUT_TESTS_PASSED\n');

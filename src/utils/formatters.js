@@ -20,3 +20,14 @@ export function formatShortDate(isoString) {
 export function pluralize(count, singular, plural = `${singular}s`) {
   return `${count} ${count === 1 ? singular : plural}`;
 }
+
+/**
+ * Formats an integer day count: 0 -> "today"/"Today", 1 -> "1 day", else "N days".
+ */
+export function formatDays(count, { capitalize = false } = {}) {
+  const n = Math.max(0, Math.floor(Number(count) || 0));
+  if (n === 0) {
+    return capitalize ? 'Today' : 'today';
+  }
+  return pluralize(n, 'day');
+}

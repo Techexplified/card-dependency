@@ -73,6 +73,9 @@ export function buildTableShell({
     const th = document.createElement('th');
     th.scope = 'col';
     th.className = `col-${col.id}`;
+    if (col.width) {
+      th.style.width = col.width;
+    }
 
     if (col.kind === 'select') {
       const cb = document.createElement('input');

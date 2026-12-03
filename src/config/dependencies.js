@@ -36,20 +36,21 @@ export const DEPENDENCY_FILTERS = [
 ];
 
 export const DEPENDENCY_COLUMNS = [
-  { id: 'select', label: '', kind: 'select' },
+  { id: 'select', label: '', kind: 'select', width: '36px' },
   { id: 'card', label: 'Card', kind: 'card', sortable: true, sortKey: 'card' },
-  { id: 'type', label: 'Dependency Type', kind: 'type', sortable: false },
-  { id: 'arrow', label: '', srLabel: 'Direction', kind: 'arrow', sortable: false },
+  { id: 'type', label: 'Dependency Type', kind: 'type', sortable: false, width: '110px' },
+  { id: 'arrow', label: '', srLabel: 'Direction', kind: 'arrow', sortable: false, width: '24px' },
   { id: 'related', label: 'Related Card', kind: 'related', sortable: true, sortKey: 'related' },
-  { id: 'status', label: 'Status', kind: 'status', sortable: false },
+  { id: 'status', label: 'Status', kind: 'status', sortable: false, width: '110px' },
   {
     id: 'waitingFor',
     label: 'Waiting For',
     kind: 'waitingFor',
     sortable: true,
     sortKey: 'waitingDays',
+    width: '80px',
   },
-  { id: 'action', label: '', srLabel: 'Open card', kind: 'action', sortable: false },
+  { id: 'action', label: '', srLabel: 'Open card', kind: 'action', sortable: false, width: '32px' },
 ];
 
 export const DEPENDENCIES_COPY = {

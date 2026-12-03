@@ -1,16 +1,19 @@
+export const FIT_MIN_SCALE = 0.75;
+
 export const MAP_LAYOUT_CONFIG = {
-  nodeWidth: 204,
-  nodeHeight: 62,
-  gapX: 72,
-  gapY: 16,
+  nodeWidth: 200,
+  nodeHeight: 56,
+  gapX: 68,
+  gapY: 12,
   sideCap: 6,
-  fitPadding: 32,
+  fitPadding: 18,
   maxAutoFitScale: 1,
 };
 
 export const MAP_ZOOM_CONFIG = {
   min: 0.5,
   max: 2.0,
+  fitMinScale: FIT_MIN_SCALE,
   step: 0.1,
   defaultScale: 1.0,
   keyboardPanStep: 40,

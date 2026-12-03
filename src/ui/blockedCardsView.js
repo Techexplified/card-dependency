@@ -24,7 +24,7 @@ import {
   isCardOverdue,
 } from '../selectors/blocked.js';
 import { getDataVersion } from '../state/dataVersion.js';
-import { formatShortDate, pluralize } from '../utils/formatters.js';
+import { formatDays, formatShortDate, pluralize } from '../utils/formatters.js';
 import {
   buildFilterSelect,
   buildSearchInput,
@@ -250,10 +250,14 @@ export function createBlockedCardsView({ announce }) {
       const cardTitle = document.createElement('div');
       cardTitle.className = 'card-cell-title';
       cardTitle.textContent = row.card.title;
+      cardTitle.setAttribute('title', row.card.title);
 
       const cardMeta = document.createElement('div');
       cardMeta.className = 'card-cell-meta';
       cardMeta.textContent = row.card.listName;
+      if (row.card.listName) {
+        cardMeta.setAttribute('title', row.card.listName);
+      }
 
       cardText.appendChild(cardTitle);
       cardText.appendChild(cardMeta);
@@ -285,7 +289,7 @@ export function createBlockedCardsView({ announce }) {
       const toneClass = BLOCKED_WAITING_TONES[tone] ?? BLOCKED_WAITING_TONES.neutral;
       const chip = document.createElement('span');
       chip.className = `waiting-chip ${toneClass}`;
-      chip.textContent = pluralize(row.waitingDays, 'day');
+      chip.textContent = formatDays(row.waitingDays, { capitalize: true });
       td.appendChild(chip);
       return;
     }

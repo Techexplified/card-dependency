@@ -901,18 +901,18 @@ select:focus-visible {
 .card-cell-title {
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.35;
   color: var(--text-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .card-cell-meta {
   font-size: 11.5px;
   color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
   margin-top: 2px;
 }
 
@@ -947,10 +947,11 @@ select:focus-visible {
 .related-card-title {
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.35;
   color: #e2e8f0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .status-pill {
@@ -1875,10 +1876,16 @@ select:focus-visible {
   color: var(--text-secondary);
 }
 
-.truncation-notice {
+.truncation-notice,
+.storage-warning-notice {
   margin: 6px 0 0;
   font-size: 11.5px;
   color: var(--text-secondary);
+}
+
+.add-dep-step .storage-warning-notice {
+  margin: 0;
+  color: #fde047;
 }
 
 .bulk-action-wrap {

@@ -70,6 +70,14 @@ export async function createDependency(params = {}) {
   return trelloSource.createDependency(params);
 }
 
+export async function getUsage() {
+  if (import.meta.env.VITE_ENABLE_STUBS === 'true' && isStubSourceSelected()) {
+    const stub = await import('./dependenciesStub.js');
+    return stub.getUsage();
+  }
+  return trelloSource.getUsage();
+}
+
 export async function queryBlockedCards(params = {}) {
   if (import.meta.env.VITE_ENABLE_STUBS === 'true' && isStubSourceSelected()) {
     const stub = await import('./blockedStub.js');

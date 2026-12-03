@@ -1,4 +1,5 @@
 import { ADD_DEPENDENCY_ERRORS } from '../config/addDependency.js';
+import { LINK_CAPACITY } from '../config/trelloData.js';
 import { queryDependenciesSelector } from '../selectors/dependencies.js';
 import { toLink, validateDependencyLink } from '../selectors/dependencyLinks.js';
 
@@ -371,4 +372,14 @@ export async function createDependency({ primaryId, relatedId, relationType, req
   }
 
   return { ok: true, id };
+}
+
+export async function getUsage() {
+  const count = STUB_DEPENDENCIES.length;
+  const capacity = LINK_CAPACITY;
+  return {
+    count,
+    capacity,
+    ratio: capacity > 0 ? count / capacity : 0,
+  };
 }

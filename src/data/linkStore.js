@@ -1,5 +1,15 @@
 import { createTrelloStorageAdapter } from './links/trelloStorageAdapter.js';
 
+/**
+ * Public link-store interface isolating storage implementation from trelloSource.
+ *
+ * Methods:
+ * - listLinks() -> Promise<Array<{ id, blockerId, blockedId, createdAt, view }>>
+ * - addLink(link) -> Promise<Link>
+ * - removeLink(id) -> Promise<boolean>
+ * - getUsage() -> Promise<{ count: number, capacity: number, ratio: number }>
+ */
+
 let trelloClient = null;
 let adapter = createTrelloStorageAdapter(() => trelloClient);
 
@@ -25,4 +35,8 @@ export function addLink(link) {
 
 export function removeLink(id) {
   return adapter.removeLink(id);
+}
+
+export function getUsage() {
+  return adapter.getUsage();
 }

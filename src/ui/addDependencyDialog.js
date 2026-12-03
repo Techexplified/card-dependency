@@ -5,7 +5,12 @@ import {
   RELATION_TYPES,
 } from '../config/addDependency.js';
 import {
+  formatStorageWarning,
+  WARN_RATIO,
+} from '../config/trelloData.js';
+import {
   createDependency,
+  getUsage,
   searchCards,
   validateDependency,
 } from '../data/dataSource.js';
@@ -251,6 +256,31 @@ export function openAddDependencyDialog({ primaryCardId } = {}) {
     relatedGroup.appendChild(relatedCombobox.element);
     relatedGroup.appendChild(relatedErrorEl);
     form.appendChild(relatedGroup);
+
+    // Storage capacity warning notice (shown only when ratio >= WARN_RATIO)
+    const usageNoticeEl = document.createElement('div');
+    usageNoticeEl.className = 'storage-warning-notice';
+    usageNoticeEl.setAttribute('role', 'status');
+    usageNoticeEl.hidden = true;
+    form.appendChild(usageNoticeEl);
+
+    getUsage()
+      .then((usage) => {
+        if (isDisposed || store.step !== 1 || !usageNoticeEl.isConnected) return;
+        if (usage && !usage.error && usage.ratio >= WARN_RATIO) {
+          usageNoticeEl.textContent = formatStorageWarning(usage.count, usage.capacity);
+          usageNoticeEl.hidden = false;
+        } else {
+          usageNoticeEl.textContent = '';
+          usageNoticeEl.hidden = true;
+        }
+      })
+      .catch(() => {
+        if (usageNoticeEl.isConnected) {
+          usageNoticeEl.textContent = '';
+          usageNoticeEl.hidden = true;
+        }
+      });
 
     // Summary alert
     const alertEl = document.createElement('div');

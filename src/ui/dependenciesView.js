@@ -8,12 +8,15 @@ import {
   SEARCH_DEBOUNCE_MS,
 } from '../config/dependencies.js';
 import {
+  formatStorageWarning,
   getNowMs,
   SNAPSHOT_CACHE_TTL_MS,
   TRELLO_DATA_COPY,
+  WARN_RATIO,
 } from '../config/trelloData.js';
 import {
   getDependencyFilterOptions,
+  getUsage,
   invalidateCache,
   openCard,
   queryDependencies,
@@ -97,6 +100,7 @@ export function createDependenciesView({ announce }) {
     loadedVersion: getDataVersion(),
     loadedAtMs: 0,
     truncated: false,
+    usage: null,
     optionsLoaded: false,
     errorMessage: '',
     requestId: 0,
@@ -420,6 +424,13 @@ export function createDependenciesView({ announce }) {
       notice.textContent = TRELLO_DATA_COPY.truncationNotice;
       footerSlotEl.appendChild(notice);
     }
+    if (store.usage && !store.usage.error && store.usage.ratio >= WARN_RATIO) {
+      const warning = document.createElement('p');
+      warning.className = 'storage-warning-notice';
+      warning.setAttribute('role', 'status');
+      warning.textContent = formatStorageWarning(store.usage.count, store.usage.capacity);
+      footerSlotEl.appendChild(warning);
+    }
   }
 
   function renderBodyAndFooter() {
@@ -542,11 +553,17 @@ export function createDependenciesView({ announce }) {
         forceRefresh,
       });
 
-      const [optionsResult, queryResult] = await Promise.all([optionsPromise, queryPromise]);
+      const [optionsResult, queryResult, usageResult] = await Promise.all([
+        optionsPromise,
+        queryPromise,
+        getUsage().catch(() => null),
+      ]);
 
       if (reqId !== store.requestId) {
         return;
       }
+
+      store.usage = usageResult && !usageResult.error ? usageResult : null;
 
       if (optionsResult) {
         if (optionsResult.error) {

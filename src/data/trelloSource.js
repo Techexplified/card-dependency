@@ -4,6 +4,7 @@ import {
   DONE_LIST_NAMES,
   getNowIso,
   getNowMs,
+  LINK_CAPACITY,
   NOT_STARTED_LIST_NAMES,
   SNAPSHOT_CACHE_TTL_MS,
   TRELLO_DATA_COPY,
@@ -17,7 +18,7 @@ import { filterBlockedCards, sortBlockedCards } from '../selectors/blocked.js';
 import { queryDependenciesSelector } from '../selectors/dependencies.js';
 import { toLink, validateDependencyLink } from '../selectors/dependencyLinks.js';
 import { bumpDataVersion, subscribeDataVersion } from '../state/dataVersion.js';
-import { addLink, initLinkStore, listLinks } from './linkStore.js';
+import { addLink, getUsage as getLinkStoreUsage, initLinkStore, listLinks } from './linkStore.js';
 
 const BOARD_BUILDER_CONFIG = {
   doneListNames: DONE_LIST_NAMES,
@@ -336,6 +337,20 @@ export async function createDependency({ primaryId, relatedId, relationType }) {
   bumpDataVersion();
 
   return { ok: true, id: link.id };
+}
+
+export async function getUsage() {
+  try {
+    return await getLinkStoreUsage();
+  } catch (err) {
+    return {
+      count: 0,
+      capacity: LINK_CAPACITY,
+      ratio: 0,
+      error: getErrorMessage(err, TRELLO_DATA_COPY.linkReadError),
+      code: err?.code ?? 'storage_read_failed',
+    };
+  }
 }
 
 export function openCard(cardId) {

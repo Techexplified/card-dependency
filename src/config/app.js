@@ -19,7 +19,7 @@ export const BOARD_BUTTON_CONFIG = {
 };
 
 export const HEADER_CONFIG = {
-  title: 'Card Dependencies V2',
+  title: 'Card Dependency',
 };
 
 // TODO: remove or implement when scope is decided

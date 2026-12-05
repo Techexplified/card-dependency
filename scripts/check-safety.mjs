@@ -26,6 +26,7 @@ function normalizeRel(filePath) {
 const filesToCheck = [
   join(ROOT, 'index.html'),
   join(ROOT, 'modal.html'),
+  join(ROOT, 'card-section.html'),
   ...walkFiles(SRC_DIR),
 ];
 

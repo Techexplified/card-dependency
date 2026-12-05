@@ -26,6 +26,7 @@ import {
   subscribeAppStore,
 } from './state/appStore.js';
 import { getDataVersion } from './state/dataVersion.js';
+import { openAddDependencyDialog } from './ui/addDependencyDialog.js';
 import { createBlockedCardsView } from './ui/blockedCardsView.js';
 import { buildStatePanel } from './ui/controls.js';
 import { createDependenciesView } from './ui/dependenciesView.js';
@@ -147,35 +148,12 @@ function buildSidebar() {
       setActiveView(item.id);
       const cacheExpired =
         state.loadedAtMs > 0 && getNowMs() - state.loadedAtMs >= SNAPSHOT_CACHE_TTL_MS;
-      if (
-        item.id === 'overview' &&
-        (state.loadedVersion !== getDataVersion() || cacheExpired)
-      ) {
-        function syncAppSizeMode(width) {
-  if (!appRoot) return;
-  const measuredWidth =
-    width || appRoot.clientWidth || (typeof window !== 'undefined' ? window.innerWidth : 0);
-  if (!measuredWidth) return;
-  const nextSize = measuredWidth < MODAL_COMPACT_BREAKPOINT ? 'compact' : 'regular';
-  if (appRoot.getAttribute('data-size') !== nextSize) {
-    appRoot.setAttribute('data-size', nextSize);
-  }
-}
-
-if (appRoot) {
-  syncAppSizeMode();
-  if (typeof ResizeObserver !== 'undefined') {
-    const rootObserver = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect?.width;
-      syncAppSizeMode(width);
-    });
-    rootObserver.observe(appRoot);
-  } else if (typeof window !== 'undefined') {
-    window.addEventListener('resize', () => syncAppSizeMode());
-  }
-}
-
-loadOverviewData();
+      const overviewNeedsLoad =
+        state.loadedAtMs === 0 ||
+        state.loadedVersion !== getDataVersion() ||
+        cacheExpired;
+      if (item.id === 'overview' && overviewNeedsLoad) {
+        loadOverviewData();
         return;
       }
       render();
@@ -493,6 +471,27 @@ if (getAppState().activeView !== state.activeView) {
   setActiveView(state.activeView);
 }
 
+const MODAL_VIEW_ALLOWLIST = new Map([
+  ['overview', 'overview'],
+  ['dependencies', 'dependencies'],
+  ['blocked', 'blocked-cards'],
+  ['map', 'dependency-map'],
+  ['settings', 'settings'],
+]);
+
+function parseInitialModalQuery() {
+  if (typeof window === 'undefined') {
+    return { view: 'overview', card: null, add: false };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const rawView = params.get('view');
+  const view = MODAL_VIEW_ALLOWLIST.get(rawView) ?? 'overview';
+  const rawCard = params.get('card');
+  const card = rawCard && /^[0-9a-f]{24}$/.test(rawCard) ? rawCard : null;
+  const add = params.get('add') === '1';
+  return { view, card, add };
+}
+
 function syncAppSizeMode(width) {
   if (!appRoot) return;
   const measuredWidth =
@@ -517,4 +516,24 @@ if (appRoot) {
   }
 }
 
-loadOverviewData();
+const initialQuery = parseInitialModalQuery();
+if (initialQuery.view === 'dependency-map' && initialQuery.card) {
+  state.activeView = 'dependency-map';
+  openDependencyMap(initialQuery.card);
+  render();
+} else if (
+  initialQuery.view === 'dependencies' &&
+  initialQuery.add &&
+  initialQuery.card
+) {
+  state.activeView = 'dependencies';
+  setActiveView('dependencies');
+  render();
+  openAddDependencyDialog({ primaryCardId: initialQuery.card });
+} else if (initialQuery.view !== 'overview') {
+  state.activeView = initialQuery.view;
+  setActiveView(initialQuery.view);
+  render();
+} else {
+  loadOverviewData();
+}

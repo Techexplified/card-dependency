@@ -761,7 +761,7 @@ select:focus-visible {
   z-index: 1;
   background: #141a35;
   border-bottom: 1px solid var(--border-subtle);
-  padding: 10px 8px;
+  padding: 9px 6px;
   text-align: left;
   font-size: 12px;
   font-weight: 600;
@@ -770,7 +770,7 @@ select:focus-visible {
 }
 
 .deps-table tbody td {
-  padding: 10px 8px;
+  padding: 9px 6px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   vertical-align: middle;
   font-size: 13px;
@@ -785,49 +785,49 @@ select:focus-visible {
 }
 
 .col-select {
-  width: 36px;
+  width: 34px;
   text-align: center;
-  padding-left: 8px !important;
+  padding-left: 6px !important;
   padding-right: 4px !important;
 }
 
 .col-card {
-  width: calc((100% - 392px) * 0.56);
+  width: calc((100% - 388px) * 0.56);
 }
 
 .col-type {
-  width: 110px;
+  width: 102px;
   white-space: nowrap;
 }
 
 .col-arrow {
-  width: 24px;
+  width: 20px;
   text-align: center;
   padding-left: 2px !important;
   padding-right: 2px !important;
 }
 
 .col-related {
-  width: calc((100% - 392px) * 0.44);
+  width: calc((100% - 388px) * 0.44);
 }
 
 .col-status {
-  width: 110px;
+  width: 102px;
   white-space: nowrap;
 }
 
 .col-waitingFor {
-  width: 80px;
+  width: 100px;
   white-space: nowrap;
   padding-left: 4px !important;
   padding-right: 4px !important;
 }
 
 .col-action {
-  width: 32px;
+  width: 30px;
   text-align: right;
   padding-left: 2px !important;
-  padding-right: 8px !important;
+  padding-right: 6px !important;
 }
 
 .table-checkbox {
@@ -850,8 +850,8 @@ select:focus-visible {
   gap: 3px;
   max-width: 100%;
   min-width: 0;
-  padding: 2px 4px;
-  margin: -2px -4px;
+  padding: 2px 3px;
+  margin: -2px -3px;
   border: 0;
   border-radius: 5px;
   background: transparent;
@@ -876,6 +876,7 @@ select:focus-visible {
 .sort-icon {
   width: 13px;
   height: 13px;
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1818,7 +1819,7 @@ select:focus-visible {
 }
 
 .blocked-table .col-card {
-  width: calc(100% - 394px);
+  width: calc(100% - 396px);
 }
 
 .col-blockedBy {
@@ -1827,12 +1828,12 @@ select:focus-visible {
 }
 
 .blocked-table .col-waitingFor {
-  width: 90px;
+  width: 104px;
   white-space: nowrap;
 }
 
 .col-due {
-  width: 132px;
+  width: 124px;
   white-space: nowrap;
 }
 
@@ -2845,7 +2846,7 @@ select:focus-visible {
 
 [data-size="compact"] .deps-table thead th,
 [data-size="compact"] .deps-table tbody td {
-  padding: 8px 6px;
+  padding: 8px 4px;
 }
 
 [data-size="compact"] .due-cell {

@@ -36,21 +36,21 @@ export const DEPENDENCY_FILTERS = [
 ];
 
 export const DEPENDENCY_COLUMNS = [
-  { id: 'select', label: '', kind: 'select', width: '36px' },
+  { id: 'select', label: '', kind: 'select', width: '34px' },
   { id: 'card', label: 'Card', kind: 'card', sortable: true, sortKey: 'card' },
-  { id: 'type', label: 'Dependency Type', kind: 'type', sortable: false, width: '110px' },
-  { id: 'arrow', label: '', srLabel: 'Direction', kind: 'arrow', sortable: false, width: '24px' },
+  { id: 'type', label: 'Dependency Type', kind: 'type', sortable: false, width: '102px' },
+  { id: 'arrow', label: '', srLabel: 'Direction', kind: 'arrow', sortable: false, width: '20px' },
   { id: 'related', label: 'Related Card', kind: 'related', sortable: true, sortKey: 'related' },
-  { id: 'status', label: 'Status', kind: 'status', sortable: false, width: '110px' },
+  { id: 'status', label: 'Status', kind: 'status', sortable: false, width: '102px' },
   {
     id: 'waitingFor',
     label: 'Waiting For',
     kind: 'waitingFor',
     sortable: true,
     sortKey: 'waitingDays',
-    width: '80px',
+    width: '100px',
   },
-  { id: 'action', label: '', srLabel: 'Open card', kind: 'action', sortable: false, width: '32px' },
+  { id: 'action', label: '', srLabel: 'Open card', kind: 'action', sortable: false, width: '30px' },
 ];
 
 export const DEPENDENCIES_COPY = {

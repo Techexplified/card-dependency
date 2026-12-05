@@ -15,7 +15,7 @@ export const BLOCKED_FILTERS = [
 ];
 
 export const BLOCKED_COLUMNS = [
-  { id: 'select', label: '', kind: 'select', width: '36px' },
+  { id: 'select', label: '', kind: 'select', width: '34px' },
   { id: 'card', label: 'Card', kind: 'card', sortable: true, sortKey: 'card' },
   {
     id: 'blockedBy',
@@ -31,10 +31,10 @@ export const BLOCKED_COLUMNS = [
     kind: 'waitingFor',
     sortable: true,
     sortKey: 'waitingDays',
-    width: '90px',
+    width: '104px',
   },
-  { id: 'due', label: 'Due date', kind: 'due', sortable: true, sortKey: 'due', width: '132px' },
-  { id: 'action', label: '', srLabel: 'Open card', kind: 'action', sortable: false, width: '32px' },
+  { id: 'due', label: 'Due date', kind: 'due', sortable: true, sortKey: 'due', width: '124px' },
+  { id: 'action', label: '', srLabel: 'Open card', kind: 'action', sortable: false, width: '30px' },
 ];
 
 export const BLOCKED_WAITING_THRESHOLDS = {

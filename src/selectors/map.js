@@ -30,17 +30,19 @@ function getLinkState(blockerCard, link, nowMs, config) {
     return { status: 'resolved' };
   }
 
+  const waitingDays = wholeDaysBetween(link?.createdAt, nowMs);
   const dueMs = blockerCard?.due ? Date.parse(blockerCard.due) : NaN;
   if (!Number.isNaN(dueMs) && dueMs < nowMs) {
     return {
       status: 'overdue',
       overdueDays: wholeDaysBetween(dueMs, nowMs),
+      waitingDays,
     };
   }
 
   return {
     status: 'waiting',
-    waitingDays: wholeDaysBetween(link?.createdAt, nowMs),
+    waitingDays,
   };
 }
 

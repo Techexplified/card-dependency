@@ -670,7 +670,7 @@ export function openAddDependencyDialog({ primaryCardId } = {}) {
 
   async function preloadPrimaryCard(cardId) {
     try {
-      const cards = await searchCards({ query: '', limit: 100 });
+      const cards = await searchCards({ query: '', limit: 1000 });
       if (isDisposed || !Array.isArray(cards)) return;
       const match = cards.find((card) => card.id === cardId);
       if (!match || store.step !== 1 || store.primaryCard) return;

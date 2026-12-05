@@ -82,11 +82,38 @@ let liveRegionEl = null;
 let reloadTimer = null;
 let resizeTimer = null;
 
+function revealBody() {
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.add('is-theme-ready');
+  }
+}
+
 function applyTheme(rawTheme) {
   const theme = normalizeTheme(rawTheme);
-  document.documentElement.setAttribute('data-theme', theme);
+  if (typeof document !== 'undefined') {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.style.colorScheme = theme;
+    const metaEl = document.querySelector('meta[name="color-scheme"]');
+    if (metaEl) {
+      metaEl.setAttribute('content', theme);
+    }
+  }
   if (rootEl) {
     rootEl.setAttribute('data-theme', theme);
+  }
+  revealBody();
+}
+
+function syncThemeFromContext() {
+  if (isStubMode) {
+    applyTheme(getQueryParam('theme') || 'dark');
+    return;
+  }
+  try {
+    const ctx = trelloClient?.getContext?.();
+    applyTheme(ctx?.theme || ctx?.initialTheme);
+  } catch {
+    applyTheme('dark');
   }
 }
 
@@ -524,6 +551,7 @@ function render() {
   footer.appendChild(buildFooterAddButton(CARD_SECTION_COPY.addDependencyLabel));
   rootEl.appendChild(footer);
 
+  revealBody();
   scheduleSizeTo();
 }
 
@@ -602,6 +630,7 @@ async function loadCardSectionData({ forceRefresh = false } = {}) {
   }
 
   render();
+  revealBody();
   announce(getAnnouncementText());
 }
 
@@ -688,6 +717,7 @@ function init() {
 
   if (typeof trelloClient.render === 'function') {
     trelloClient.render(() => {
+      syncThemeFromContext();
       if (!store.hasLoadedOnce) {
         loadCardSectionData({ forceRefresh: false });
       } else {
@@ -695,6 +725,7 @@ function init() {
       }
     });
   } else {
+    syncThemeFromContext();
     loadCardSectionData({ forceRefresh: false });
   }
 }

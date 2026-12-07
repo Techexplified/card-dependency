@@ -1,4 +1,5 @@
 import * as trelloSource from './trelloSource.js';
+import { initSettingsStore } from './settingsStore.js';
 
 /**
  * Public data interface for Card Dependencies V2.
@@ -16,6 +17,7 @@ function isStubSourceSelected() {
 
 export function init(t) {
   trelloSource.init(t);
+  initSettingsStore(t);
 }
 
 export function invalidateCache() {

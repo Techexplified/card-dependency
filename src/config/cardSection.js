@@ -30,6 +30,7 @@ export const CARD_SECTION_COPY = {
   waitingInfoAriaLabel: 'About waiting time',
   waitingInfoText: 'Days since the oldest unresolved blocker was linked to this card.',
   blockedByHeading: 'Blocked by',
+  allResolvedMessage: 'All blockers are resolved.',
   blocksPrefix: 'This card blocks',
   otherCardSingular: 'other card',
   otherCardPlural: 'other cards',

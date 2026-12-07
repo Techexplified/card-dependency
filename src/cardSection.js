@@ -7,22 +7,21 @@ import {
 import {
   CARD_SECTION_COPY,
   CARD_SECTION_LIMITS,
-  CARD_SECTION_STATUS_MAP,
 } from './config/cardSection.js';
+import { DEFAULT_SETTINGS } from './config/settings.js';
 import {
   getCardNeighborhood,
   init as initDataSource,
   invalidateCache,
   openCard,
 } from './data/dataSource.js';
-import { createIconSpan } from './ui/icons.js';
-import { formatDays, pluralize } from './utils/formatters.js';
-
-const STATUS_RANK = {
-  overdue: 0,
-  waiting: 1,
-  resolved: 2,
-};
+import {
+  initSettingsStore,
+  loadSettings,
+} from './data/settingsStore.js';
+import { applySectionSettings } from './selectors/settings.js';
+import { renderDependencySection } from './ui/dependencySection.js';
+import { pluralize } from './utils/formatters.js';
 
 function isStubPreviewMode() {
   if (import.meta.env.VITE_ENABLE_STUBS !== 'true') return false;
@@ -40,26 +39,6 @@ function normalizeTheme(rawTheme) {
   return rawTheme === 'light' ? 'light' : 'dark';
 }
 
-/**
- * Sorts blockers or dependents:
- * overdue first, then waiting by days descending, then resolved, then title alphabetically.
- */
-function sortItems(items) {
-  return [...(items ?? [])].sort((a, b) => {
-    const rankDiff = (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9);
-    if (rankDiff !== 0) return rankDiff;
-    if (a.status === 'waiting' && b.status === 'waiting') {
-      const daysDiff = (b.waitingDays ?? 0) - (a.waitingDays ?? 0);
-      if (daysDiff !== 0) return daysDiff;
-    }
-    return String(a.card?.title ?? '').localeCompare(
-      String(b.card?.title ?? ''),
-      undefined,
-      { sensitivity: 'base' }
-    );
-  });
-}
-
 const rootEl = document.getElementById('root');
 const isStubMode = isStubPreviewMode();
 
@@ -69,8 +48,10 @@ const store = {
   isUpdating: false,
   hasLoadedOnce: false,
   neighborhood: null,
+  settings: { ...DEFAULT_SETTINGS },
+  lastExpandBlocksDefault: DEFAULT_SETTINGS.expandBlocks,
   infoOpen: false,
-  dependentsOpen: false,
+  dependentsOpen: DEFAULT_SETTINGS.expandBlocks,
   expandedBlockers: false,
   expandedDependents: false,
   errorMessage: '',
@@ -79,6 +60,7 @@ const store = {
 
 let trelloClient = null;
 let liveRegionEl = null;
+let sectionSlotEl = null;
 let reloadTimer = null;
 let resizeTimer = null;
 
@@ -134,11 +116,9 @@ function getAnnouncementText() {
     return CARD_SECTION_COPY.emptyAnnouncement;
   }
   if (store.neighborhood) {
-    const blockerText = pluralize(store.neighborhood.blockers.length, 'blocker');
-    const dependentText = pluralize(
-      store.neighborhood.dependents.length,
-      'dependent'
-    );
+    const vm = applySectionSettings(store.neighborhood, store.settings);
+    const blockerText = pluralize(vm.blockers.length, 'blocker');
+    const dependentText = pluralize(vm.dependents.length, 'dependent');
     return `Dependencies loaded: ${blockerText}, ${dependentText}.`;
   }
   return '';
@@ -192,266 +172,6 @@ function openAddModalForCard() {
   }
 }
 
-function buildStatusSection() {
-  const { selected, blockers } = store.neighborhood;
-  if (!selected || blockers.length === 0) {
-    return null;
-  }
-
-  const wrap = document.createElement('div');
-  wrap.className = 'cs-status-wrap';
-
-  const row = document.createElement('div');
-  row.className = 'cs-status-row';
-
-  const isBlocked = selected.badge === 'blocked';
-  const pill = document.createElement('span');
-  pill.className = isBlocked
-    ? 'cs-status-pill cs-status-pill-danger'
-    : 'cs-status-pill cs-status-pill-success';
-  pill.appendChild(
-    createIconSpan(isBlocked ? 'alertTriangle' : 'checkCircle', 'cs-pill-icon')
-  );
-  const pillLabel = document.createElement('span');
-  pillLabel.textContent = isBlocked
-    ? CARD_SECTION_COPY.blockedBadge
-    : CARD_SECTION_COPY.readyBadge;
-  pill.appendChild(pillLabel);
-  row.appendChild(pill);
-
-  if (isBlocked) {
-    const divider = document.createElement('span');
-    divider.className = 'cs-status-divider';
-    divider.setAttribute('aria-hidden', 'true');
-    row.appendChild(divider);
-
-    const unresolvedBlockers = blockers.filter((b) => b.status !== 'resolved');
-    const oldestWaitingDays = unresolvedBlockers.reduce(
-      (max, b) => Math.max(max, b.waitingDays ?? 0),
-      0
-    );
-
-    const waitingGroup = document.createElement('div');
-    waitingGroup.className = 'cs-waiting-group';
-
-    const waitingText = document.createElement('span');
-    waitingText.className = 'cs-waiting-text';
-    waitingText.textContent = `${CARD_SECTION_COPY.waitingPrefix} ${formatDays(oldestWaitingDays)}`;
-    waitingGroup.appendChild(waitingText);
-
-    const infoBtn = document.createElement('button');
-    infoBtn.type = 'button';
-    infoBtn.className = 'cs-info-btn';
-    infoBtn.setAttribute('aria-label', CARD_SECTION_COPY.waitingInfoAriaLabel);
-    infoBtn.setAttribute('aria-expanded', store.infoOpen ? 'true' : 'false');
-    infoBtn.setAttribute('aria-controls', 'cs-waiting-info');
-    infoBtn.appendChild(createIconSpan('info', 'cs-info-icon'));
-
-    infoBtn.addEventListener('click', () => {
-      store.infoOpen = !store.infoOpen;
-      render();
-      const refreshedBtn = rootEl?.querySelector('.cs-info-btn');
-      refreshedBtn?.focus();
-    });
-
-    waitingGroup.appendChild(infoBtn);
-    row.appendChild(waitingGroup);
-  }
-
-  wrap.appendChild(row);
-
-  if (isBlocked && store.infoOpen) {
-    const note = document.createElement('p');
-    note.id = 'cs-waiting-info';
-    note.className = 'cs-waiting-note';
-    note.textContent = CARD_SECTION_COPY.waitingInfoText;
-    wrap.appendChild(note);
-  }
-
-  return wrap;
-}
-
-/**
- * Renders a blocker or dependent row.
- * For dependents (`thisCard -> dependent`), the chip reflects the link status:
- * Overdue when this card is overdue, Waiting while unresolved, Resolved when this card is complete.
- */
-function buildCardRow(item) {
-  const card = item.card;
-  const li = document.createElement('li');
-  li.className = 'cs-card-row';
-
-  li.appendChild(createIconSpan('card', 'cs-card-icon'));
-
-  const info = document.createElement('div');
-  info.className = 'cs-card-info';
-
-  const titleEl = document.createElement('div');
-  titleEl.className = 'cs-card-title';
-  titleEl.textContent = card.title;
-  titleEl.setAttribute('title', card.title);
-  info.appendChild(titleEl);
-
-  const listEl = document.createElement('div');
-  listEl.className = 'cs-card-list-name';
-  listEl.textContent = card.listName || '';
-  if (card.listName) {
-    listEl.setAttribute('title', card.listName);
-  }
-  info.appendChild(listEl);
-
-  li.appendChild(info);
-
-  const statusMeta =
-    CARD_SECTION_STATUS_MAP[item.status] ?? CARD_SECTION_STATUS_MAP.waiting;
-  const chip = document.createElement('span');
-  chip.className = `cs-status-chip cs-status-chip-${statusMeta.tone}`;
-  chip.textContent = statusMeta.label;
-  li.appendChild(chip);
-
-  const openBtn = document.createElement('button');
-  openBtn.type = 'button';
-  openBtn.className = 'cs-open-btn';
-  const openLabel = `${CARD_SECTION_COPY.openCardPrefix} ${card.title}`;
-  openBtn.setAttribute('aria-label', openLabel);
-  openBtn.setAttribute('title', openLabel);
-  openBtn.appendChild(createIconSpan('externalLink', 'cs-open-icon'));
-  openBtn.addEventListener('click', () => {
-    openCard(card.id);
-  });
-  li.appendChild(openBtn);
-
-  return li;
-}
-
-function buildRowsWithCap(items, isExpanded, onToggleExpand) {
-  const sorted = sortItems(items);
-  const cap = CARD_SECTION_LIMITS.rowCap;
-  const hasMore = sorted.length > cap;
-  const visible = isExpanded || !hasMore ? sorted : sorted.slice(0, cap);
-
-  const frag = document.createDocumentFragment();
-
-  const ul = document.createElement('ul');
-  ul.className = 'cs-card-list';
-  for (const item of visible) {
-    ul.appendChild(buildCardRow(item));
-  }
-  frag.appendChild(ul);
-
-  if (hasMore) {
-    const toggleBtn = document.createElement('button');
-    toggleBtn.type = 'button';
-    toggleBtn.className = 'cs-toggle-more-btn';
-    toggleBtn.textContent = isExpanded
-      ? CARD_SECTION_COPY.showLessLabel
-      : CARD_SECTION_COPY.showMoreTemplate.replace(
-          '{count}',
-          String(sorted.length - cap)
-        );
-    toggleBtn.addEventListener('click', onToggleExpand);
-    frag.appendChild(toggleBtn);
-  }
-
-  return frag;
-}
-
-function buildBlockersSection() {
-  const blockers = store.neighborhood?.blockers ?? [];
-  if (blockers.length === 0) {
-    return null;
-  }
-
-  const section = document.createElement('section');
-  section.className = 'cs-section';
-  section.setAttribute('aria-labelledby', 'cs-blocked-by-heading');
-
-  const heading = document.createElement('h2');
-  heading.id = 'cs-blocked-by-heading';
-  heading.className = 'cs-section-heading';
-  heading.textContent = `${CARD_SECTION_COPY.blockedByHeading} (${blockers.length})`;
-  section.appendChild(heading);
-
-  section.appendChild(
-    buildRowsWithCap(blockers, store.expandedBlockers, () => {
-      store.expandedBlockers = !store.expandedBlockers;
-      render();
-    })
-  );
-
-  return section;
-}
-
-function buildDependentsAccordion() {
-  const dependents = store.neighborhood?.dependents ?? [];
-  if (dependents.length === 0) {
-    return null;
-  }
-
-  const wrap = document.createElement('section');
-  wrap.className = 'cs-accordion-wrap';
-
-  const trigger = document.createElement('button');
-  trigger.type = 'button';
-  trigger.className = 'cs-accordion-btn';
-  trigger.setAttribute('aria-expanded', store.dependentsOpen ? 'true' : 'false');
-  trigger.setAttribute('aria-controls', 'cs-dependents-panel');
-
-  const left = document.createElement('span');
-  left.className = 'cs-accordion-label';
-  left.appendChild(createIconSpan('dependencies', 'cs-accordion-icon'));
-  left.appendChild(
-    document.createTextNode(`${CARD_SECTION_COPY.blocksPrefix} `)
-  );
-
-  const countSpan = document.createElement('span');
-  countSpan.className = 'cs-accordion-count';
-  countSpan.textContent = pluralize(
-    dependents.length,
-    CARD_SECTION_COPY.otherCardSingular,
-    CARD_SECTION_COPY.otherCardPlural
-  );
-  left.appendChild(countSpan);
-
-  trigger.appendChild(left);
-  trigger.appendChild(createIconSpan('chevronRight', 'cs-accordion-chevron'));
-
-  trigger.addEventListener('click', () => {
-    store.dependentsOpen = !store.dependentsOpen;
-    render();
-    const refreshedTrigger = rootEl?.querySelector('.cs-accordion-btn');
-    refreshedTrigger?.focus();
-  });
-
-  wrap.appendChild(trigger);
-
-  const panel = document.createElement('div');
-  panel.id = 'cs-dependents-panel';
-  panel.className = 'cs-dependents-panel';
-  panel.hidden = !store.dependentsOpen;
-
-  if (store.dependentsOpen) {
-    panel.appendChild(
-      buildRowsWithCap(dependents, store.expandedDependents, () => {
-        store.expandedDependents = !store.expandedDependents;
-        render();
-      })
-    );
-  }
-
-  wrap.appendChild(panel);
-  return wrap;
-}
-
-function buildFooterAddButton(labelText = CARD_SECTION_COPY.addDependencyLabel) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'cs-add-btn';
-  btn.textContent = labelText;
-  btn.addEventListener('click', openAddModalForCard);
-  return btn;
-}
-
 function buildLoadingSkeleton() {
   const wrap = document.createElement('div');
   wrap.className = 'cs-skeleton-wrap';
@@ -470,6 +190,35 @@ function buildLoadingSkeleton() {
   return wrap;
 }
 
+const sectionHandlers = {
+  onOpenCard(cardId) {
+    openCard(cardId);
+  },
+  onAddDependency() {
+    openAddModalForCard();
+  },
+  onToggleInfo() {
+    store.infoOpen = !store.infoOpen;
+    render();
+    const refreshedBtn = rootEl?.querySelector('.cs-info-btn');
+    refreshedBtn?.focus();
+  },
+  onToggleDependents() {
+    store.dependentsOpen = !store.dependentsOpen;
+    render();
+    const refreshedTrigger = rootEl?.querySelector('.cs-accordion-btn');
+    refreshedTrigger?.focus();
+  },
+  onToggleExpandBlockers() {
+    store.expandedBlockers = !store.expandedBlockers;
+    render();
+  },
+  onToggleExpandDependents() {
+    store.expandedDependents = !store.expandedDependents;
+    render();
+  },
+};
+
 function render() {
   if (!rootEl) return;
   rootEl.replaceChildren();
@@ -483,6 +232,7 @@ function render() {
 
   if (store.status === 'loading' && !store.hasLoadedOnce) {
     rootEl.appendChild(buildLoadingSkeleton());
+    revealBody();
     scheduleSizeTo();
     return;
   }
@@ -509,47 +259,24 @@ function render() {
     errRow.appendChild(retryBtn);
 
     rootEl.appendChild(errRow);
+    revealBody();
     scheduleSizeTo();
     return;
   }
 
-  if (store.status === 'empty' || !store.neighborhood?.selected) {
-    const emptyWrap = document.createElement('div');
-    emptyWrap.className = 'cs-empty-state';
-
-    const emptyText = document.createElement('p');
-    emptyText.className = 'cs-empty-text';
-    emptyText.textContent = CARD_SECTION_COPY.emptyMessage;
-    emptyWrap.appendChild(emptyText);
-
-    emptyWrap.appendChild(buildFooterAddButton(CARD_SECTION_COPY.emptyActionLabel));
-    rootEl.appendChild(emptyWrap);
-    scheduleSizeTo();
-    return;
-  }
-
-  const statusSection = buildStatusSection();
-  if (statusSection) {
-    rootEl.appendChild(statusSection);
-    const hr = document.createElement('hr');
-    hr.className = 'cs-divider';
-    rootEl.appendChild(hr);
-  }
-
-  const blockersSection = buildBlockersSection();
-  if (blockersSection) {
-    rootEl.appendChild(blockersSection);
-  }
-
-  const dependentsSection = buildDependentsAccordion();
-  if (dependentsSection) {
-    rootEl.appendChild(dependentsSection);
-  }
-
-  const footer = document.createElement('div');
-  footer.className = 'cs-footer';
-  footer.appendChild(buildFooterAddButton(CARD_SECTION_COPY.addDependencyLabel));
-  rootEl.appendChild(footer);
+  sectionSlotEl = document.createElement('div');
+  renderDependencySection(sectionSlotEl, {
+    neighborhood: store.neighborhood,
+    settings: store.settings,
+    uiState: {
+      infoOpen: store.infoOpen,
+      dependentsOpen: store.dependentsOpen,
+      expandedBlockers: store.expandedBlockers,
+      expandedDependents: store.expandedDependents,
+    },
+    handlers: sectionHandlers,
+  });
+  rootEl.appendChild(sectionSlotEl);
 
   revealBody();
   scheduleSizeTo();
@@ -581,13 +308,22 @@ async function loadCardSectionData({ forceRefresh = false } = {}) {
   announce(getAnnouncementText());
 
   try {
-    if (!isStubMode && trelloClient?.getContext) {
-      const ctx = trelloClient.getContext();
-      applyTheme(ctx?.theme || ctx?.initialTheme);
-    }
+    syncThemeFromContext();
 
-    const cardId = await resolveCurrentCardId();
+    const [cardId, loadedSettings] = await Promise.all([
+      resolveCurrentCardId(),
+      loadSettings().catch(() => ({ ...DEFAULT_SETTINGS })),
+    ]);
     if (reqId !== store.requestId) return;
+
+    store.settings = loadedSettings;
+    if (
+      !store.hasLoadedOnce ||
+      loadedSettings.expandBlocks !== store.lastExpandBlocksDefault
+    ) {
+      store.dependentsOpen = loadedSettings.expandBlocks;
+      store.lastExpandBlocksDefault = loadedSettings.expandBlocks;
+    }
 
     if (!cardId) {
       store.cardId = null;
@@ -692,6 +428,7 @@ function init() {
   }
 
   initDataSource(trelloClient);
+  initSettingsStore(trelloClient);
 
   try {
     const ctx = trelloClient.getContext?.();

@@ -1,3 +1,4 @@
+import './styles/dependency-section.css';
 import './styles/modal.css';
 import {
   HEADER_CONFIG,
@@ -12,12 +13,8 @@ import {
   THRESHOLDS,
 } from './config/overview.js';
 import { getNowMs, SNAPSHOT_CACHE_TTL_MS } from './config/trelloData.js';
-import {
-  init as initDataSource,
-  invalidateCache,
-  loadBoardDependencies,
-  openCard,
-} from './data/dataSource.js';
+import { init as initDataSource, invalidateCache, loadBoardDependencies, openCard } from './data/dataSource.js';
+import { loadSettings } from './data/settingsStore.js';
 import { selectOverviewMetrics } from './selectors/overview.js';
 import {
   getAppState,
@@ -32,6 +29,7 @@ import { buildStatePanel } from './ui/controls.js';
 import { createDependenciesView } from './ui/dependenciesView.js';
 import { createDependencyMapView } from './ui/dependencyMapView.js';
 import { createIconSpan } from './ui/icons.js';
+import { createSettingsView } from './ui/settingsView.js';
 import { applyToneVars, buildStatTilesGrid } from './ui/statTiles.js';
 import { formatDays, formatShortDate, pluralize } from './utils/formatters.js';
 
@@ -76,6 +74,7 @@ function announce(text) {
 const dependenciesView = createDependenciesView({ announce });
 const blockedCardsView = createBlockedCardsView({ announce });
 const dependencyMapView = createDependencyMapView({ announce });
+const settingsView = createSettingsView({ announce });
 
 export { openDependencyMap };
 
@@ -88,6 +87,9 @@ function getAnnouncementText() {
   }
   if (state.activeView === 'dependency-map') {
     return dependencyMapView.getAnnouncement();
+  }
+  if (state.activeView === 'settings') {
+    return settingsView.getAnnouncement();
   }
   if (state.activeView !== 'overview') {
     const activeNav = NAV_ITEMS.find((item) => item.id === state.activeView);
@@ -399,7 +401,8 @@ function render() {
   const isFixedLayout =
     state.activeView === 'dependencies' ||
     state.activeView === 'blocked-cards' ||
-    state.activeView === 'dependency-map';
+    state.activeView === 'dependency-map' ||
+    state.activeView === 'settings';
   main.className = isFixedLayout ? 'main-content main-content-fixed' : 'main-content';
 
   liveRegionEl = document.createElement('div');
@@ -416,6 +419,8 @@ function render() {
     blockedCardsView.mount(main);
   } else if (state.activeView === 'dependency-map') {
     dependencyMapView.mount(main);
+  } else if (state.activeView === 'settings') {
+    settingsView.mount(main);
   } else {
     const activeNav = NAV_ITEMS.find((item) => item.id === state.activeView) ?? NAV_ITEMS[0];
     main.appendChild(buildPlaceholderView(activeNav));
@@ -481,11 +486,11 @@ const MODAL_VIEW_ALLOWLIST = new Map([
 
 function parseInitialModalQuery() {
   if (typeof window === 'undefined') {
-    return { view: 'overview', card: null, add: false };
+    return { view: null, card: null, add: false };
   }
   const params = new URLSearchParams(window.location.search);
   const rawView = params.get('view');
-  const view = MODAL_VIEW_ALLOWLIST.get(rawView) ?? 'overview';
+  const view = MODAL_VIEW_ALLOWLIST.get(rawView) ?? null;
   const rawCard = params.get('card');
   const card = rawCard && /^[0-9a-f]{24}$/.test(rawCard) ? rawCard : null;
   const add = params.get('add') === '1';
@@ -516,24 +521,55 @@ if (appRoot) {
   }
 }
 
-const initialQuery = parseInitialModalQuery();
-if (initialQuery.view === 'dependency-map' && initialQuery.card) {
-  state.activeView = 'dependency-map';
-  openDependencyMap(initialQuery.card);
-  render();
-} else if (
-  initialQuery.view === 'dependencies' &&
-  initialQuery.add &&
-  initialQuery.card
-) {
-  state.activeView = 'dependencies';
-  setActiveView('dependencies');
-  render();
-  openAddDependencyDialog({ primaryCardId: initialQuery.card });
-} else if (initialQuery.view !== 'overview') {
-  state.activeView = initialQuery.view;
-  setActiveView(initialQuery.view);
-  render();
-} else {
-  loadOverviewData();
+async function startModal() {
+  const initialQuery = parseInitialModalQuery();
+  if (initialQuery.view === 'dependency-map' && initialQuery.card) {
+    state.activeView = 'dependency-map';
+    openDependencyMap(initialQuery.card);
+    render();
+    return;
+  }
+
+  if (
+    initialQuery.view === 'dependencies' &&
+    initialQuery.add &&
+    initialQuery.card
+  ) {
+    state.activeView = 'dependencies';
+    setActiveView('dependencies');
+    render();
+    openAddDependencyDialog({ primaryCardId: initialQuery.card });
+    return;
+  }
+
+  if (initialQuery.view) {
+    if (initialQuery.view === 'overview') {
+      loadOverviewData();
+    } else {
+      state.activeView = initialQuery.view;
+      setActiveView(initialQuery.view);
+      render();
+    }
+    return;
+  }
+
+  // No valid ?view= deep link: open user's configured defaultView (Overview on failure).
+  let defaultTarget = 'overview';
+  try {
+    const userSettings = await loadSettings();
+    defaultTarget =
+      MODAL_VIEW_ALLOWLIST.get(userSettings?.defaultView) ?? 'overview';
+  } catch {
+    defaultTarget = 'overview';
+  }
+
+  if (defaultTarget === 'overview') {
+    loadOverviewData();
+  } else {
+    state.activeView = defaultTarget;
+    setActiveView(defaultTarget);
+    render();
+  }
 }
+
+startModal();

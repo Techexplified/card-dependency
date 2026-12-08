@@ -2879,11 +2879,6 @@ select:focus-visible {
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  gap: 14px;
-}
-
-.settings-page-header {
-  flex-shrink: 0;
 }
 
 .settings-panel {

@@ -225,8 +225,6 @@ export const SETTINGS_STATUS_LEGEND = [
 ];
 
 export const SETTINGS_COPY = {
-  title: 'Settings',
-  subtitle: 'Choose how dependency information appears for you.',
   panelTitle: 'Display Settings',
   panelSubtitle: 'Choose how dependency information appears on Trello cards.',
   personalNote: 'These settings apply only to you.',

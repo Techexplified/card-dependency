@@ -67,23 +67,6 @@ export function createSettingsView({ announce }) {
     return SETTINGS_COPY.readyAnnouncement;
   }
 
-  function buildHeader() {
-    const header = document.createElement('div');
-    header.className = 'settings-page-header';
-
-    const h2 = document.createElement('h2');
-    h2.className = 'page-title';
-    h2.textContent = SETTINGS_COPY.title;
-
-    const subtitle = document.createElement('p');
-    subtitle.className = 'page-subtitle';
-    subtitle.textContent = SETTINGS_COPY.subtitle;
-
-    header.appendChild(h2);
-    header.appendChild(subtitle);
-    return header;
-  }
-
   function renderPreview() {
     if (!previewInnerEl) return;
     renderDependencySection(previewInnerEl, {
@@ -326,7 +309,7 @@ export function createSettingsView({ announce }) {
     const wrap = document.createElement('div');
     wrap.className = 'settings-legend-section';
 
-    const heading = document.createElement('h4');
+        const heading = document.createElement('h3');
     heading.className = 'settings-preview-heading';
     heading.textContent = SETTINGS_COPY.statusColorsHeading;
     wrap.appendChild(heading);
@@ -384,10 +367,10 @@ export function createSettingsView({ announce }) {
     const panelHead = document.createElement('div');
     panelHead.className = 'settings-panel-header';
 
-    const h3 = document.createElement('h3');
-    h3.id = 'cd-settings-panel-title';
-    h3.className = 'settings-panel-title';
-    h3.textContent = SETTINGS_COPY.panelTitle;
+    const h2 = document.createElement('h2');
+    h2.id = 'cd-settings-panel-title';
+    h2.className = 'settings-panel-title';
+    h2.textContent = SETTINGS_COPY.panelTitle;
 
     const sub = document.createElement('p');
     sub.className = 'settings-panel-subtitle';
@@ -397,7 +380,7 @@ export function createSettingsView({ announce }) {
     personalNote.className = 'settings-personal-note';
     personalNote.textContent = SETTINGS_COPY.personalNote;
 
-    panelHead.appendChild(h3);
+    panelHead.appendChild(h2);
     panelHead.appendChild(sub);
     panelHead.appendChild(personalNote);
     panel.appendChild(panelHead);
@@ -412,7 +395,7 @@ export function createSettingsView({ announce }) {
     const rightCol = document.createElement('div');
     rightCol.className = 'settings-preview-col';
 
-    const previewHeading = document.createElement('h4');
+    const previewHeading = document.createElement('h3');
     previewHeading.className = 'settings-preview-heading';
     previewHeading.textContent = SETTINGS_COPY.previewHeading;
     rightCol.appendChild(previewHeading);
@@ -545,7 +528,6 @@ export function createSettingsView({ announce }) {
     if (!rootEl) {
       rootEl = document.createElement('div');
       rootEl.className = 'settings-view';
-      rootEl.appendChild(buildHeader());
       rootEl.appendChild(buildPanel());
     } else if (!wasConnected) {
       // Discards any unsaved changes silently when returning from another view.

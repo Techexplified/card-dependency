@@ -564,7 +564,7 @@ async function startModal() {
   }
 
   if (defaultTarget === 'overview') {
-    loadOverviewData();
+    await loadOverviewData();
   } else {
     state.activeView = defaultTarget;
     setActiveView(defaultTarget);
@@ -572,4 +572,9 @@ async function startModal() {
   }
 }
 
-startModal();
+startModal().catch(() => {
+  state.activeView = 'overview';
+  state.status = 'error';
+  state.errorMessage = OVERVIEW_COPY.errorFallback;
+  render();
+});

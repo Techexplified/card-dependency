@@ -27,48 +27,62 @@ function initConnector() {
     return;
   }
 
-  window.TrelloPowerUp.initialize(
-    {
-      'board-buttons': function () {
-        return [
-          {
-            icon: BOARD_BUTTON_CONFIG.icon,
-            text: BOARD_BUTTON_CONFIG.label,
-            callback: function (t) {
-              return t.modal({
-                url: BOARD_BUTTON_CONFIG.modalUrl,
-                fullscreen: MODAL_FULLSCREEN,
-                height: BOARD_BUTTON_CONFIG.modalHeight,
-              });
+  try {
+    window.TrelloPowerUp.initialize(
+      {
+        'board-buttons': function () {
+          return [
+            {
+              icon: BOARD_BUTTON_CONFIG.icon,
+              text: BOARD_BUTTON_CONFIG.label,
+              callback: function (t) {
+                try {
+                  return Promise.resolve(
+                    t.modal({
+                      url: BOARD_BUTTON_CONFIG.modalUrl,
+                      fullscreen: MODAL_FULLSCREEN,
+                      height: BOARD_BUTTON_CONFIG.modalHeight,
+                    })
+                  ).catch(function () {});
+                } catch (_err) {
+                  return undefined;
+                }
+              },
             },
-          },
-        ];
+          ];
+        },
+        'card-back-section': function (t) {
+          try {
+            return {
+              title: CARD_SECTION_CAPABILITY_CONFIG.title,
+              icon: new URL(
+                CARD_SECTION_CAPABILITY_CONFIG.iconPath,
+                window.location.href
+              ).href,
+              content: {
+                type: 'iframe',
+                url: t.signUrl(CARD_SECTION_CAPABILITY_CONFIG.url),
+                height: CARD_SECTION_CAPABILITY_CONFIG.initialHeight,
+              },
+              action: {
+                text: CARD_SECTION_CAPABILITY_CONFIG.actionText,
+                callback: openMapForThisCard,
+              },
+            };
+          } catch (_err) {
+            return null;
+          }
+        },
       },
-      'card-back-section': function (t) {
-        return {
-          title: CARD_SECTION_CAPABILITY_CONFIG.title,
-          icon: new URL(
-            CARD_SECTION_CAPABILITY_CONFIG.iconPath,
-            window.location.href
-          ).href,
-          content: {
-            type: 'iframe',
-            url: t.signUrl(CARD_SECTION_CAPABILITY_CONFIG.url),
-            height: CARD_SECTION_CAPABILITY_CONFIG.initialHeight,
-          },
-          action: {
-            text: CARD_SECTION_CAPABILITY_CONFIG.actionText,
-            callback: openMapForThisCard,
-          },
-        };
-      },
-    },
-    {
-      appKey: TRELLO_CONFIG.appKey,
-      appName: TRELLO_CONFIG.appName,
-      appAuthor: TRELLO_CONFIG.appAuthor,
-    }
-  );
+      {
+        appKey: TRELLO_CONFIG.appKey,
+        appName: TRELLO_CONFIG.appName,
+        appAuthor: TRELLO_CONFIG.appAuthor,
+      }
+    );
+  } catch (_err) {
+    // Silent no-op if connector initialization fails.
+  }
 }
 
 initConnector();

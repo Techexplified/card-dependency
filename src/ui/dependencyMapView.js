@@ -259,7 +259,7 @@ export function createDependencyMapView({ announce }) {
   }
 
   function fitToScreen({ animate = false } = {}) {
-    if (!canvasViewportEl || !lastLayoutBounds) return;
+    if (!canvasViewportEl || !canvasViewportEl.isConnected || !lastLayoutBounds) return;
     const rect = canvasViewportEl.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
@@ -1020,6 +1020,10 @@ export function createDependencyMapView({ announce }) {
   }
 
   function observeCanvasResize(canvas) {
+    if (animTimer) {
+      clearTimeout(animTimer);
+      animTimer = null;
+    }
     if (resizeObserver) {
       resizeObserver.disconnect();
       resizeObserver = null;
@@ -1447,6 +1451,10 @@ export function createDependencyMapView({ announce }) {
   function renderBody() {
     if (!bodySlotEl) return;
 
+    if (animTimer) {
+      clearTimeout(animTimer);
+      animTimer = null;
+    }
     if (resizeObserver) {
       resizeObserver.disconnect();
       resizeObserver = null;

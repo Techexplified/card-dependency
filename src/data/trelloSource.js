@@ -107,23 +107,33 @@ export async function loadSnapshot({ forceRefresh = false } = {}) {
     const cardList = Array.isArray(rawCards) ? rawCards : [];
     const truncated = cardList.length >= CARD_TRUNCATION_THRESHOLD;
 
-    const lists = (Array.isArray(rawLists) ? rawLists : []).map((list) => ({
-      id: list.id,
-      name: list.name ?? '',
-    }));
+    const lists = [];
+    if (Array.isArray(rawLists)) {
+      for (const list of rawLists) {
+        if (!list || !list.id) continue;
+        lists.push({
+          id: list.id,
+          name: list.name ?? '',
+        });
+      }
+    }
 
     const listNameById = new Map(lists.map((list) => [list.id, list.name]));
 
-    const members = (Array.isArray(rawBoard?.members) ? rawBoard.members : []).map(
-      (member) => ({
-        id: member.id,
-        name: member.fullName || member.username || '',
-      })
-    );
+    const members = [];
+    if (Array.isArray(rawBoard?.members)) {
+      for (const member of rawBoard.members) {
+        if (!member || !member.id) continue;
+        members.push({
+          id: member.id,
+          name: member.fullName || member.username || '',
+        });
+      }
+    }
 
     const cards = [];
     for (const card of cardList) {
-      if (card.closed) continue;
+      if (!card || !card.id || card.closed) continue;
 
       const memberIds = Array.isArray(card.members)
         ? card.members.map((member) => member?.id).filter(Boolean)

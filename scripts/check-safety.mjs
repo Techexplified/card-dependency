@@ -38,9 +38,23 @@ for (const filePath of filesToCheck) {
   const isInSrc = relPath.startsWith('src/');
   const isHtml = relPath.endsWith('.html');
 
-  // 1. No console.* in src/
-  if (isInSrc && /\bconsole\s*\./.test(content)) {
-    errors.push(`${relPath}: disallowed console.* usage found`);
+  // 1. No console.*, aliasing, computed access, debugger, or browser dialogs in src/
+  if (
+    isInSrc &&
+    (/\bconsole\s*(?:\.|\?\.|\[)/.test(content) ||
+      /(?:=|,|\(|:|\breturn\b)\s*(?:window\.|globalThis\.|self\.)?console\b/.test(content))
+  ) {
+    errors.push(`${relPath}: disallowed console usage found`);
+  }
+  if (isInSrc && /\bdebugger\b/.test(content)) {
+    errors.push(`${relPath}: disallowed debugger statement found`);
+  }
+  if (
+    /(?<![.\w$])(?:window\.|globalThis\.|self\.)?(?:alert|confirm|prompt)\s*\(/.test(
+      content
+    )
+  ) {
+    errors.push(`${relPath}: disallowed alert/confirm/prompt usage found`);
   }
 
   // 2. Disallow outerHTML, insertAdjacentHTML, document.write everywhere

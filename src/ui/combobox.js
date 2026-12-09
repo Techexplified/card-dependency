@@ -38,6 +38,7 @@ export function createCardCombobox({
   let activeIndex = -1;
   let requestId = 0;
   let debounceTimer = null;
+  let isDestroyed = false;
 
   const wrapper = document.createElement('div');
   wrapper.className = wrapperClassName ? `combobox ${wrapperClassName}` : 'combobox';
@@ -201,6 +202,7 @@ export function createCardCombobox({
   }
 
   async function runSearch(query) {
+    if (isDestroyed) return;
     const reqId = requestId + 1;
     requestId = reqId;
     isLoading = true;
@@ -215,7 +217,7 @@ export function createCardCombobox({
         excludeId: currentExcludeId,
       });
 
-      if (reqId !== requestId) return;
+      if (isDestroyed || reqId !== requestId) return;
 
       isLoading = false;
       if (!Array.isArray(result)) {
@@ -234,7 +236,7 @@ export function createCardCombobox({
         }
       }
     } catch {
-      if (reqId !== requestId) return;
+      if (isDestroyed || reqId !== requestId) return;
       isLoading = false;
       items = [];
       truncated = false;
@@ -402,8 +404,11 @@ export function createCardCombobox({
       input.value = card ? card.title : '';
     },
     destroy() {
+      isDestroyed = true;
+      requestId += 1;
       if (debounceTimer) {
         clearTimeout(debounceTimer);
+        debounceTimer = null;
       }
     },
   };

@@ -22,6 +22,14 @@ async function openMapForThisCard(t) {
   }
 }
 
+function resolveAssetUrl(path) {
+  try {
+    return new URL(path, window.location.href).href;
+  } catch {
+    return path;
+  }
+}
+
 function initConnector() {
   if (typeof window === 'undefined' || !window.TrelloPowerUp) {
     return;
@@ -33,7 +41,10 @@ function initConnector() {
         'board-buttons': function () {
           return [
             {
-              icon: BOARD_BUTTON_CONFIG.icon,
+              icon: {
+                dark: resolveAssetUrl(BOARD_BUTTON_CONFIG.icon.dark),
+                light: resolveAssetUrl(BOARD_BUTTON_CONFIG.icon.light),
+              },
               text: BOARD_BUTTON_CONFIG.label,
               callback: function (t) {
                 try {
@@ -55,10 +66,7 @@ function initConnector() {
           try {
             return {
               title: CARD_SECTION_CAPABILITY_CONFIG.title,
-              icon: new URL(
-                CARD_SECTION_CAPABILITY_CONFIG.iconPath,
-                window.location.href
-              ).href,
+              icon: resolveAssetUrl(CARD_SECTION_CAPABILITY_CONFIG.iconPath),
               content: {
                 type: 'iframe',
                 url: t.signUrl(CARD_SECTION_CAPABILITY_CONFIG.url),
